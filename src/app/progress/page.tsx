@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { ModeNav, PageHeading } from "../../components/workspace-ui";
 import { diagnose, diagnosisModel, exampleRecords } from "../../lib/diagnosis";
 import { ProgressForm } from "./progress-form";
 
@@ -12,16 +12,12 @@ export default async function ProgressPage({ searchParams }: {
   const initialRecords = mode === "demo" ? [...exampleRecords] : [];
 
   return (
-    <main id="main" className="shell workspace">
-      <div className="workspace-heading">
-        <p className="eyebrow">{diagnosisModel.academicYear}학년도 AI 부트캠프</p>
-        <h1>클라우드 AI 이수 진단</h1>
-        <p>{diagnosisModel.scope} · {diagnosisModel.name}</p>
+    <main id="main" className="workspace">
+      <PageHeading title="클라우드 AI 이수 진단" subtitle={`${diagnosisModel.scope} · ${diagnosisModel.name}`} />
+      <div className="context-toolbar">
+        <ModeNav route="/progress" mode={mode} />
+        <span className="context-meta">이수 기준 · {diagnosisModel.academicYear}학년도</span>
       </div>
-      <nav className="mode-tabs" aria-label="기록 선택">
-        <Link href="/progress" aria-current={mode === "manual" ? "page" : undefined}>내 기록</Link>
-        <Link href="/progress?mode=demo" aria-current={mode === "demo" ? "page" : undefined}>예시 기록</Link>
-      </nav>
       <ProgressForm
         key={mode}
         mode={mode}

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { diagnosisModel } from "../../lib/diagnosis";
+import { ModeNav, PageHeading } from "../../components/workspace-ui";
+import { diagnosisModel, exampleRecords } from "../../lib/diagnosis";
+import { generateRoadmap } from "../../lib/roadmap";
 import { planningYear } from "../../lib/roadmap-catalog";
+import { initialPlanningWindow } from "../../lib/roadmap-view";
 import { RoadmapForm } from "./roadmap-form";
 
 export const metadata: Metadata = { title: "학기별 로드맵" };
@@ -12,19 +14,18 @@ export default async function RoadmapPage({ searchParams }: {
   const params = await searchParams;
   const mode = params.mode === "demo" ? "demo" : "manual";
   const fromDiagnosis = params.source === "diagnosis";
+  const initialResult = mode === "demo" && !fromDiagnosis
+    ? generateRoadmap({ mode, records: [...exampleRecords], ...initialPlanningWindow })
+    : null;
 
   return (
-    <main id="main" className="shell workspace">
-      <div className="workspace-heading">
-        <p className="eyebrow">{planningYear}학년도 수강 계획</p>
-        <h1>학기별 로드맵</h1>
-        <p>{diagnosisModel.track} · {diagnosisModel.name}</p>
+    <main id="main" className="workspace">
+      <PageHeading title="학기별 로드맵" subtitle={`${diagnosisModel.track} · ${diagnosisModel.name}`} />
+      <div className="context-toolbar">
+        <ModeNav route="/roadmap" mode={mode} />
+        <span className="context-meta">{planningYear}학년도 · {diagnosisModel.academicYear} 기준</span>
       </div>
-      <nav className="mode-tabs" aria-label="기록 선택">
-        <Link href="/roadmap" aria-current={mode === "manual" ? "page" : undefined}>내 기록</Link>
-        <Link href="/roadmap?mode=demo" aria-current={mode === "demo" ? "page" : undefined}>예시 기록</Link>
-      </nav>
-      <RoadmapForm key={`${mode}-${fromDiagnosis}`} mode={mode} fromDiagnosis={fromDiagnosis} />
+      <RoadmapForm key={`${mode}-${fromDiagnosis}`} mode={mode} fromDiagnosis={fromDiagnosis} initialResult={initialResult} />
     </main>
   );
 }

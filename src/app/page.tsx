@@ -8,7 +8,7 @@ export default function HomePage() {
           <p className="eyebrow">2026학년도 부산대학교 AI 부트캠프</p>
           <h1>이수까지 남은<br />과목을 확인하세요</h1>
           <p className="hero-copy">
-            수강 기록을 입력하면 클라우드 AI 중급형 요건에서 채운 부분과 다음에 필요한 과목을 보여드립니다.
+            수강 기록으로 클라우드 AI 중급형의 남은 요건을 확인하고, 학기별 수강 계획을 만들어 보세요.
           </p>
           <div className="button-group">
             <Link href="/progress?mode=demo" className="button primary">예시로 시작 <span aria-hidden="true">→</span></Link>

@@ -1,4 +1,4 @@
-import { courseRecordsSchema, type CourseRecord } from "./diagnosis";
+import { courseRecordsSchema, type CourseRecord, type DiagnosisInput } from "./diagnosis";
 
 const databaseName = "pnu-bootpath";
 const storeName = "workspaces";
@@ -45,4 +45,22 @@ export async function saveManualRecords(records: CourseRecord[]) {
   } finally {
     database.close();
   }
+}
+
+export function saveRoadmapDraft(mode: DiagnosisInput["mode"], records: CourseRecord[]) {
+  try {
+    sessionStorage.setItem(`pnu-bootpath-roadmap-${mode}`, JSON.stringify(records));
+  } catch {
+    // The roadmap can fall back to the record source for the selected mode.
+  }
+}
+
+export function readRoadmapDraft(mode: DiagnosisInput["mode"]): CourseRecord[] | undefined {
+  try {
+    const stored = sessionStorage.getItem(`pnu-bootpath-roadmap-${mode}`);
+    if (stored !== null) return courseRecordsSchema.parse(JSON.parse(stored));
+  } catch {
+    // The draft may be unavailable or from an older version.
+  }
+  return undefined;
 }

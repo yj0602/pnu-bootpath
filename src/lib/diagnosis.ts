@@ -85,7 +85,7 @@ export const exampleRecords = [
   { courseId: "computer-networks", state: "planned", academicYear: 2026 },
 ] as const satisfies readonly CourseRecord[];
 
-function evaluateRecords(records: CourseRecord[]) {
+export function evaluateCoursework(records: readonly Pick<CourseRecord, "courseId" | "academicYear">[]) {
   const { requiredCourseId, requiredCourseCount, minimumRecentCourses, academicYear } = diagnosisModel;
   const requiredCourse = records.find(({ courseId }) => courseId === requiredCourseId);
 
@@ -117,8 +117,8 @@ export function diagnose(input: DiagnosisInput) {
   return {
     mode,
     ruleVersion: diagnosisModel.version,
-    current: evaluateRecords(records.filter((record) => record.state === "completed")),
-    projected: evaluateRecords(records),
+    current: evaluateCoursework(records.filter((record) => record.state === "completed")),
+    projected: evaluateCoursework(records),
     includesUncompletedRecords: records.some((record) => record.state !== "completed"),
   };
 }

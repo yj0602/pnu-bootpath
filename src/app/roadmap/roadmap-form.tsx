@@ -9,6 +9,8 @@ import { readManualRecords, readRoadmapDraft } from "../../lib/diagnosis-storage
 import { roadmapInputSchema, type RoadmapInput, type RoadmapResult } from "../../lib/roadmap";
 import { roadmapTerms, termIds, weekdayNames, type TermId } from "../../lib/roadmap-catalog";
 import { initialPlanningWindow, readRecentRoadmap, rememberRoadmap } from "../../lib/roadmap-view";
+import type { CancellationSimulation } from "../../lib/offering-simulation";
+import { CancellationPanel } from "./cancellation-panel";
 
 const noPlanMessages = {
   missing_pbl: "선택한 학기 범위에 필수 AI 스프린트 PBL 후보가 없습니다. 여름계절학기를 포함하거나 공식 모집 공고를 확인하세요.",
@@ -59,7 +61,9 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState(initialResult);
-  const [inputUsed, setInputUsed] = useState<RoadmapInput | null>(null);
+  const [inputUsed, setInputUsed] = useState<RoadmapInput | null>(
+    initialResult ? { mode, records: [...exampleRecords], ...initialPlanningWindow } : null,
+  );
   const [selectedId, setSelectedId] = useState(initialResult?.status === "found" ? initialResult.candidates[0].id : "");
   const [detail, setDetail] = useState<TimelineCourse | null>(null);
   const detailDialog = useRef<HTMLDialogElement>(null);
@@ -122,7 +126,12 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
     if (!records) return;
     const { startTerm, targetTerm, credits, weekday, start, end } = settings;
     const blockedSlot = weekday === "" ? undefined : { weekday: Number(weekday), start, end };
-    const input = roadmapInputSchema.safeParse({ mode, records, startTerm, targetTerm, creditsPerTerm: Number(credits), blockedSlot });
+    const reset = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "reset-cancellations";
+    const input = roadmapInputSchema.safeParse({
+      mode, records, startTerm, targetTerm, creditsPerTerm: Number(credits), blockedSlot,
+      excludedOfferingIds: reset ? undefined : inputUsed?.excludedOfferingIds,
+      preserveOfferingIds: reset ? undefined : inputUsed?.preserveOfferingIds,
+    });
     if (!input.success) {
       setError(blockedSlot && start >= end
         ? "수강 불가 시간의 종료는 시작보다 뒤여야 합니다."
@@ -153,6 +162,16 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
   function selectCandidate(id: string) {
     setSelectedId(id);
     if (inputUsed) rememberRoadmap(inputUsed, id);
+  }
+
+  function applySimulation(simulation: CancellationSimulation) {
+    if (simulation.result.status !== "found" || dirty || pending) return;
+    const firstId = simulation.result.candidates[0].id;
+    setResult(simulation.result);
+    setInputUsed(simulation.input);
+    setSelectedId(firstId);
+    rememberRoadmap(simulation.input, firstId);
+    document.getElementById("roadmap-result-title")?.focus();
   }
 
   const diagnosisHref = mode === "demo" ? "/progress?mode=demo" : "/progress";
@@ -205,13 +224,19 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
                   </label>
                 </div>
               </details>
+              {inputUsed?.excludedOfferingIds?.length ? (
+                <div className="cancellation-applied">
+                  <span className="small muted">미개설 가정 {inputUsed.excludedOfferingIds.length}건 적용 중</span>
+                  <Button variant="ghost" type="submit" value="reset-cancellations">미개설 가정 해제</Button>
+                </div>
+              ) : null}
             </fieldset>
           </form>
           {error && <Notice tone="danger" alert>{error}</Notice>}
           <section className="roadmap-result" aria-labelledby="roadmap-result-title" aria-busy={pending || loading}>
             <div className="section-heading">
               <div>
-                <h2 id="roadmap-result-title">추천 수강 계획</h2>
+                <h2 id="roadmap-result-title" tabIndex={-1}>추천 수강 계획</h2>
                 {candidate && result?.status === "found" && <p>예상 완료 · {result.planningYear}학년도 {roadmapTerms[candidate.completionTerm]} <span className="summary-divider">·</span> 추가 {candidate.additionalCredits}학점</p>}
               </div>
               {candidate && <Badge tone="warning">조건부 계획</Badge>}
@@ -230,6 +255,9 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
                   </div>
                 )}
                 <div key={candidate.id} className="result-transition"><TermBoard terms={candidate.terms} completionTerm={candidate.completionTerm} onSelect={setDetail} /></div>
+                {inputUsed && !dirty && !pending && !loading && (
+                  <CancellationPanel key={candidate.id} input={inputUsed} candidate={candidate} onApply={applySimulation} />
+                )}
               </div>
             ) : result ? (
               <EmptyState>

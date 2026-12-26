@@ -17,11 +17,12 @@ export function courseTime(course: TimelineCourse) {
   return `${weekdayNames[weekday]} ${start}–${end}`;
 }
 
-export function TermBoard({ terms, onSelect, emptyLabel = "추가 과목 없음", completionTerm }: {
+export function TermBoard({ terms, onSelect, emptyLabel = "추가 과목 없음", completionTerm, changedIds }: {
   terms: TimelineTerm[];
   onSelect?: (course: TimelineCourse) => void;
   emptyLabel?: string;
   completionTerm?: TimelineTerm["id"];
+  changedIds?: ReadonlySet<string>;
 }) {
   return (
     <ol className={completionTerm ? "term-board term-board--route" : "term-board"} data-columns={terms.length} aria-label="학기별 과목 배치">
@@ -41,6 +42,7 @@ export function TermBoard({ terms, onSelect, emptyLabel = "추가 과목 없음"
                       <strong>{courseTitle(course.courseId)}</strong>
                       <span className="term-course-meta">{courseTime(course)}</span>
                       {course.timing === "example" && <Badge tone="info">예시 시간</Badge>}
+                      {changedIds?.has(course.id) && <Badge tone="primary">변경</Badge>}
                     </span>
                     <span className="term-course-end"><span className="numbers">{course.credits}학점</span>{onSelect && <Icon name="chevron" />}</span>
                   </>

@@ -23,10 +23,15 @@ export const roadmapInputSchema = diagnosisInputSchema.extend({
   targetTerm: z.enum(termIds),
   creditsPerTerm: z.number().int().min(0).max(24),
   blockedSlot: blockedSlotSchema.optional(),
+  excludedOfferingIds: z.array(z.string().max(80)).max(10).optional(),
+  preserveOfferingIds: z.array(z.string().max(80)).max(3).optional(),
 }).refine(
   ({ startTerm, targetTerm }) => termIds.indexOf(startTerm) <= termIds.indexOf(targetTerm),
   { message: "목표 학기는 시작 학기와 같거나 이후여야 합니다." },
-);
+).refine(({ mode, excludedOfferingIds = [], preserveOfferingIds = [] }) => {
+  const catalog = mode === "demo" ? exampleOfferings : manualOfferings;
+  return [...excludedOfferingIds, ...preserveOfferingIds].every((id) => catalog.some((offering) => offering.id === id));
+}, { message: "현재 모드의 개설 후보를 선택해 주세요." });
 
 export type RoadmapInput = z.infer<typeof roadmapInputSchema>;
 
@@ -59,7 +64,7 @@ function hasScheduleConflict(offerings: Offering[], unavailable?: WeeklySlot) {
 }
 
 export function generateRoadmap(input: RoadmapInput) {
-  const { mode, records, startTerm, targetTerm, creditsPerTerm, blockedSlot } = roadmapInputSchema.parse(input);
+  const { mode, records, startTerm, targetTerm, creditsPerTerm, blockedSlot, excludedOfferingIds = [], preserveOfferingIds = [] } = roadmapInputSchema.parse(input);
   const completed = records.filter(({ state }) => state === "completed");
   const inProgress = records.filter(({ state }) => state === "in_progress");
   const baseline = [...completed, ...inProgress];
@@ -81,7 +86,7 @@ export function generateRoadmap(input: RoadmapInput) {
 
   const catalog = mode === "demo" ? exampleOfferings : manualOfferings;
   const existingIds = new Set(baseline.map(({ courseId }) => courseId));
-  const eligible = catalog.filter(({ courseId, termId }) => periods.includes(termId) && !existingIds.has(courseId));
+  const eligible = catalog.filter(({ id, courseId, termId }) => periods.includes(termId) && !existingIds.has(courseId) && !excludedOfferingIds.includes(id));
   const groups = [...new Set(eligible.map(({ courseId }) => courseId))]
     .map((courseId) => eligible.filter((offering) => offering.courseId === courseId));
   const candidates: Candidate[] = [];
@@ -128,7 +133,19 @@ export function generateRoadmap(input: RoadmapInput) {
   }
 
   search(0, []);
+  const baselineOfferings = catalog.filter(({ id }) => preserveOfferingIds.includes(id));
+  const baselineCompletion = Math.max(...baselineOfferings.map(({ termId }) => termIds.indexOf(termId)));
+  function changeCost(candidate: Candidate) {
+    const courses = candidate.terms.flatMap(({ courses }) => courses);
+    return [
+      Math.max(0, termIds.indexOf(candidate.completionTerm) - baselineCompletion),
+      baselineOfferings.filter(({ courseId }) => !courses.some((course) => course.courseId === courseId)).length,
+      courses.filter(({ id }) => !preserveOfferingIds.includes(id)).length +
+        baselineOfferings.filter(({ id }) => !courses.some((course) => course.id === id)).length,
+    ];
+  }
   candidates.sort((left, right) =>
+    (baselineOfferings.length ? compareCosts(changeCost(left), changeCost(right)) : 0) ||
     termIds.indexOf(left.completionTerm) - termIds.indexOf(right.completionTerm) ||
     left.additionalCredits - right.additionalCredits ||
     left.peakCredits - right.peakCredits ||
@@ -150,3 +167,7 @@ export function generateRoadmap(input: RoadmapInput) {
 }
 
 export type RoadmapResult = ReturnType<typeof generateRoadmap>;
+
+function compareCosts(left: number[], right: number[]) {
+  return left.reduce((comparison, cost, index) => comparison || cost - right[index], 0);
+}

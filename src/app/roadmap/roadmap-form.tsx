@@ -6,8 +6,9 @@ import { courseTime, courseTitle, TermBoard, TermBoardSkeleton, type TimelineCou
 import { Badge, Button, ButtonLink, EmptyState, Icon, Notice, SkeletonRows, SourceDisclosure } from "../../components/workspace-ui";
 import { diagnosisSources, exampleRecords, type CourseRecord } from "../../lib/diagnosis";
 import { readManualRecords, readRoadmapDraft } from "../../lib/diagnosis-storage";
-import { roadmapInputSchema, type RoadmapInput, type RoadmapResult } from "../../lib/roadmap";
-import { roadmapTerms, termIds, weekdayNames, type TermId } from "../../lib/roadmap-catalog";
+import { generateRoadmap, roadmapInputSchema, type RoadmapInput, type RoadmapResult } from "../../lib/roadmap";
+import { lockReasons, participationLabels, type PlanCommitment } from "../../lib/plan-commitments";
+import { exampleOfferings, manualOfferings, roadmapTerms, termIds, weekdayNames, type TermId } from "../../lib/roadmap-catalog";
 import { initialPlanningWindow, readRecentRoadmap, rememberRoadmap } from "../../lib/roadmap-view";
 import type { CancellationSimulation } from "../../lib/offering-simulation";
 import { CancellationPanel } from "./cancellation-panel";
@@ -17,6 +18,7 @@ const noPlanMessages = {
   insufficient_candidates: "선택한 기간에 부족한 이수 요건을 채울 후보가 없습니다. 계획 학기를 넓히거나 인정 과목의 개설 여부를 확인하세요.",
   credit_limit: "남은 과목을 배치하면 학기당 추가 학점 한도를 넘습니다. 한도를 높이거나 계획 기간을 넓혀 보세요.",
   time_conflict: "후보 과목의 시간표가 서로 겹치거나 수강 불가 시간과 충돌합니다. 다른 학기나 시간 조건을 검토해 보세요.",
+  locked_conflict: "현재 조건에서 잠긴 항목을 유지할 수 없습니다. 잠금을 확인해 주세요.",
 };
 
 type Settings = {
@@ -37,8 +39,8 @@ const defaultSettings: Settings = {
   end: "11:00",
 };
 
-async function requestPlan(input: RoadmapInput, signal: AbortSignal): Promise<RoadmapResult> {
-  const response = await fetch("/api/plan", {
+async function requestPlan(input: RoadmapInput, signal: AbortSignal, candidateId?: string): Promise<RoadmapResult> {
+  const response = await fetch(candidateId ? `/api/plan?candidate=${encodeURIComponent(candidateId)}` : "/api/plan", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
@@ -85,9 +87,9 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
         saved = draft ?? (mode === "demo" ? [...exampleRecords] : await readManualRecords());
         if (controller.signal.aborted) return;
         setRecords(saved);
-        const recent = mode === "manual" && !fromDiagnosis ? readRecentRoadmap(saved) : null;
+        const recent = mode === "manual" ? readRecentRoadmap(saved) : null;
         if (!recent) return;
-        const roadmap = await requestPlan(recent.input, controller.signal);
+        const roadmap = await requestPlan(recent.input, controller.signal, recent.candidateId);
         if (controller.signal.aborted) return;
         setResult(roadmap);
         setInputUsed(recent.input);
@@ -131,6 +133,7 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
       mode, records, startTerm, targetTerm, creditsPerTerm: Number(credits), blockedSlot,
       excludedOfferingIds: reset ? undefined : inputUsed?.excludedOfferingIds,
       preserveOfferingIds: reset ? undefined : inputUsed?.preserveOfferingIds,
+      commitments: inputUsed?.commitments,
     });
     if (!input.success) {
       setError(blockedSlot && start >= end
@@ -151,7 +154,7 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
       setResult(roadmap);
       setInputUsed(input.data);
       setDirty(false);
-      rememberRoadmap(input.data, firstId);
+      if (roadmap.status !== "no_plan" || roadmap.reason !== "locked_conflict") rememberRoadmap(input.data, firstId);
     } catch {
       if (!controller.signal.aborted) setError("로드맵 생성에 실패했습니다. ‘로드맵 생성’을 눌러 다시 시도해 주세요.");
     } finally {
@@ -174,7 +177,32 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
     document.getElementById("roadmap-result-title")?.focus();
   }
 
+  function changeCommitment(offeringId: string, change: (record: PlanCommitment) => PlanCommitment) {
+    if (!inputUsed || pending || dirty) return;
+    const current = inputUsed.commitments ?? [];
+    const next = change(current.find((record) => record.offeringId === offeringId) ??
+      { offeringId, status: "none", manualLock: false, releasedDefaultLock: false });
+    const commitments = current.filter((record) => record.offeringId !== offeringId);
+    if (next.status !== "none" || next.manualLock) commitments.push(next);
+    const input = { ...inputUsed, commitments };
+    const roadmap = generateRoadmap(input, selectedId);
+    const nextId = roadmap.status === "found"
+      ? roadmap.candidates.find(({ id }) => id === selectedId)?.id ?? roadmap.candidates[0].id
+      : null;
+    setInputUsed(input);
+    setResult(roadmap);
+    setSelectedId(nextId ?? "");
+    if (nextId) rememberRoadmap(input, nextId);
+  }
+
+  function releaseLock(offeringId: string) {
+    changeCommitment(offeringId, (record) => ({ ...record, manualLock: false, releasedDefaultLock: true }));
+  }
+
   const diagnosisHref = mode === "demo" ? "/progress?mode=demo" : "/progress";
+  const catalog = mode === "demo" ? exampleOfferings : manualOfferings;
+  const detailCommitment = inputUsed?.commitments?.find(({ offeringId }) => offeringId === detail?.id);
+  const detailLockReasons = lockReasons(detailCommitment);
   const candidate = result?.status === "found"
     ? result.candidates.find(({ id }) => id === selectedId) ?? result.candidates[0]
     : null;
@@ -254,17 +282,30 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
                     ))}
                   </div>
                 )}
-                <div key={`timeline-${candidate.id}`} className="result-transition"><TermBoard terms={candidate.terms} completionTerm={candidate.completionTerm} onSelect={setDetail} /></div>
+                <div key={`timeline-${candidate.id}`} className="result-transition"><TermBoard terms={candidate.terms} completionTerm={candidate.completionTerm} onSelect={setDetail} commitments={inputUsed?.commitments} /></div>
                 {inputUsed && !dirty && !pending && !loading && (
-                  <CancellationPanel key={`simulation-${candidate.id}`} input={inputUsed} candidate={candidate} onApply={applySimulation} />
+                  <CancellationPanel key={`simulation-${candidate.id}`} input={inputUsed} candidate={candidate} onApply={applySimulation} onReleaseLock={releaseLock} />
                 )}
               </div>
             ) : result ? (
+              <>
               <EmptyState>
                 {result.status === "already_satisfied" && "현재 입력 기록이 2026학년도 기준의 요건을 충족합니다. 추가 과목을 배치할 필요가 없습니다."}
                 {result.status === "covered_by_in_progress" && "진행 중인 과목을 수료하면 2026학년도 기준의 요건을 충족할 것으로 예상됩니다."}
                 {result.status === "no_plan" && noPlanMessages[result.reason]}
               </EmptyState>
+              {result.status === "no_plan" && result.reason === "locked_conflict" && (
+                <ul className="record-list">
+                  {result.conflicts.map((lock) => {
+                    const course = catalog.find(({ id }) => id === lock.offeringId);
+                    return <li key={lock.offeringId}>
+                      <span><strong>{course ? courseTitle(course.courseId) : lock.offeringId}</strong><small>{lockReasons(lock).join(" · ")}</small></span>
+                      <Button disabled={dirty || pending} onClick={() => releaseLock(lock.offeringId)}>잠금 해제</Button>
+                    </li>;
+                  })}
+                </ul>
+              )}
+              </>
             ) : pending || loading ? <TermBoardSkeleton route count={termIds.indexOf(settings.targetTerm) - termIds.indexOf(settings.startTerm) + 1} /> : (
               <EmptyState>시작 학기와 목표 학기를 선택하고 로드맵을 생성하세요. 한 학기만 보려면 두 값을 같게 선택하면 됩니다.</EmptyState>
             )}
@@ -314,6 +355,21 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
             <div><dt>학점</dt><dd>{detail.credits}학점</dd></div>
             <div><dt>{detail.timing === "example" ? "예시 시간" : "개설 정보"}</dt><dd>{courseTime(detail)}</dd></div>
           </dl>
+          {inputUsed && !dirty && !pending && <section className="commitment-editor" aria-label="참여 상태 및 잠금">
+            <label className="field">
+              <span>내가 기록한 참여 상태</span>
+              <select className="control" value={detailCommitment?.status ?? "none"} onChange={(event) => {
+                const status = event.currentTarget.value as PlanCommitment["status"];
+                changeCommitment(detail.id, (record) => ({ ...record, status, releasedDefaultLock: false }));
+              }}>
+                {Object.entries(participationLabels).map(([status, label]) => <option key={status} value={status}>{label}</option>)}
+              </select>
+            </label>
+            <p role="status" className="small muted">{detailLockReasons.join(" · ") || "잠금 없음"}</p>
+            {detailLockReasons.length ? <Button onClick={() => releaseLock(detail.id)}>잠금 해제</Button> : (
+              <Button onClick={() => changeCommitment(detail.id, (record) => ({ ...record, manualLock: true }))}>직접 잠금</Button>
+            )}
+          </section>}
           {detail.sourceUrl && <a className="text-link home-next-link" href={detail.sourceUrl} target="_blank" rel="noreferrer">참고 자료 ↗</a>}
         </div>}
       </dialog>

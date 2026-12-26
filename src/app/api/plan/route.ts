@@ -8,7 +8,8 @@ export async function POST(request: Request) {
     return Response.json({ error: "학기 범위, 학점 한도, 시간 및 이수 기록을 확인해 주세요." }, { status: 400 });
   }
 
-  return Response.json(generateRoadmap(parsed.data), {
+  const candidateId = new URL(request.url).searchParams.get("candidate");
+  return Response.json(generateRoadmap(parsed.data, candidateId ?? undefined), {
     headers: { "Cache-Control": "no-store" },
   });
 }

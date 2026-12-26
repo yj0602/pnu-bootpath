@@ -2,6 +2,7 @@ import { diagnosisCourses } from "../lib/diagnosis";
 import { roadmapTerms, weekdayNames } from "../lib/roadmap-catalog";
 import type { RoadmapResult } from "../lib/roadmap";
 import { Badge, Icon } from "./workspace-ui";
+import { lockReasons, participationLabels, type PlanCommitment } from "../lib/plan-commitments";
 
 export type RoadmapCandidate = Extract<RoadmapResult, { status: "found" }>["candidates"][number];
 export type TimelineTerm = RoadmapCandidate["terms"][number];
@@ -17,12 +18,13 @@ export function courseTime(course: TimelineCourse) {
   return `${weekdayNames[weekday]} ${start}–${end}`;
 }
 
-export function TermBoard({ terms, onSelect, emptyLabel = "추가 과목 없음", completionTerm, changedIds }: {
+export function TermBoard({ terms, onSelect, emptyLabel = "추가 과목 없음", completionTerm, changedIds, commitments = [] }: {
   terms: TimelineTerm[];
   onSelect?: (course: TimelineCourse) => void;
   emptyLabel?: string;
   completionTerm?: TimelineTerm["id"];
   changedIds?: ReadonlySet<string>;
+  commitments?: PlanCommitment[];
 }) {
   return (
     <ol className={completionTerm ? "term-board term-board--route" : "term-board"} data-columns={terms.length} aria-label="학기별 과목 배치">
@@ -36,6 +38,8 @@ export function TermBoard({ terms, onSelect, emptyLabel = "추가 과목 없음"
           {courses.length ? (
             <ul className="term-courses">
               {courses.map((course) => {
+                const commitment = commitments.find(({ offeringId }) => offeringId === course.id);
+                const reasons = lockReasons(commitment);
                 const content = (
                   <>
                     <span className="term-course-info">
@@ -43,6 +47,8 @@ export function TermBoard({ terms, onSelect, emptyLabel = "추가 과목 없음"
                       <span className="term-course-meta">{courseTime(course)}</span>
                       {course.timing === "example" && <Badge tone="info">예시 시간</Badge>}
                       {changedIds?.has(course.id) && <Badge tone="primary">변경</Badge>}
+                      {commitment && commitment.status !== "none" && <Badge tone="info">{participationLabels[commitment.status]}</Badge>}
+                      {reasons.length > 0 && <Badge tone="warning">잠금</Badge>}
                     </span>
                     <span className="term-course-end"><span className="numbers">{course.credits}학점</span>{onSelect && <Icon name="chevron" />}</span>
                   </>

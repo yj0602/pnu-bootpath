@@ -32,7 +32,7 @@ export function HomeWorkspace({ examplePlan }: { examplePlan: RoadmapCandidate |
 
         const recent = readRecentRoadmap(saved);
         if (!recent) return;
-        const response = await fetch("/api/plan", {
+        const response = await fetch(`/api/plan?candidate=${encodeURIComponent(recent.candidateId)}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(recent.input),

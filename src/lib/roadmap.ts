@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { diagnosisInputSchema, diagnosisModel, evaluateCoursework } from "./diagnosis";
+import { commitmentSchema, lockReasons } from "./plan-commitments";
 import {
   exampleOfferings,
   manualOfferings,
@@ -25,12 +26,15 @@ export const roadmapInputSchema = diagnosisInputSchema.extend({
   blockedSlot: blockedSlotSchema.optional(),
   excludedOfferingIds: z.array(z.string().max(80)).max(10).optional(),
   preserveOfferingIds: z.array(z.string().max(80)).max(3).optional(),
+  commitments: z.array(commitmentSchema).max(10).optional(),
 }).refine(
   ({ startTerm, targetTerm }) => termIds.indexOf(startTerm) <= termIds.indexOf(targetTerm),
   { message: "목표 학기는 시작 학기와 같거나 이후여야 합니다." },
-).refine(({ mode, excludedOfferingIds = [], preserveOfferingIds = [] }) => {
+).refine(({ mode, excludedOfferingIds = [], preserveOfferingIds = [], commitments = [] }) => {
   const catalog = mode === "demo" ? exampleOfferings : manualOfferings;
-  return [...excludedOfferingIds, ...preserveOfferingIds].every((id) => catalog.some((offering) => offering.id === id));
+  const commitmentIds = commitments.map(({ offeringId }) => offeringId);
+  return new Set(commitmentIds).size === commitmentIds.length &&
+    [...excludedOfferingIds, ...preserveOfferingIds, ...commitmentIds].every((id) => catalog.some((offering) => offering.id === id));
 }, { message: "현재 모드의 개설 후보를 선택해 주세요." });
 
 export type RoadmapInput = z.infer<typeof roadmapInputSchema>;
@@ -63,8 +67,9 @@ function hasScheduleConflict(offerings: Offering[], unavailable?: WeeklySlot) {
   });
 }
 
-export function generateRoadmap(input: RoadmapInput) {
-  const { mode, records, startTerm, targetTerm, creditsPerTerm, blockedSlot, excludedOfferingIds = [], preserveOfferingIds = [] } = roadmapInputSchema.parse(input);
+export function generateRoadmap(input: RoadmapInput, includeCandidateId?: string) {
+  const { mode, records, startTerm, targetTerm, creditsPerTerm, blockedSlot, excludedOfferingIds = [], preserveOfferingIds = [], commitments = [] } = roadmapInputSchema.parse(input);
+  const locked = commitments.filter((commitment) => lockReasons(commitment).length > 0);
   const completed = records.filter(({ state }) => state === "completed");
   const inProgress = records.filter(({ state }) => state === "in_progress");
   const baseline = [...completed, ...inProgress];
@@ -81,12 +86,15 @@ export function generateRoadmap(input: RoadmapInput) {
     mode,
   };
 
-  if (current.satisfied) return { ...context, status: "already_satisfied" } as const;
-  if (assumedBaseline.satisfied) return { ...context, status: "covered_by_in_progress" } as const;
+  if (!locked.length && current.satisfied) return { ...context, status: "already_satisfied" } as const;
+  if (!locked.length && assumedBaseline.satisfied) return { ...context, status: "covered_by_in_progress" } as const;
 
   const catalog = mode === "demo" ? exampleOfferings : manualOfferings;
   const existingIds = new Set(baseline.map(({ courseId }) => courseId));
   const eligible = catalog.filter(({ id, courseId, termId }) => periods.includes(termId) && !existingIds.has(courseId) && !excludedOfferingIds.includes(id));
+  const unavailableLocks = locked.filter(({ offeringId }) => !eligible.some(({ id }) => id === offeringId));
+  if (unavailableLocks.length) return { ...context, status: "no_plan", reason: "locked_conflict", conflicts: unavailableLocks } as const;
+  const lockedIds = new Set(locked.map(({ offeringId }) => offeringId));
   const groups = [...new Set(eligible.map(({ courseId }) => courseId))]
     .map((courseId) => eligible.filter((offering) => offering.courseId === courseId));
   const candidates: Candidate[] = [];
@@ -100,13 +108,15 @@ export function generateRoadmap(input: RoadmapInput) {
       for (const offering of groups[index]) search(index + 1, [...selection, offering]);
       return;
     }
-    if (selection.length === 0 || selection.length > diagnosisModel.requiredCourseCount) return;
+    if (selection.length === 0 || selection.length > diagnosisModel.requiredCourseCount + lockedIds.size) return;
+    if (locked.some(({ offeringId }) => !selection.some(({ id }) => id === offeringId))) return;
 
     const future = selection.map(({ courseId }) => ({ courseId, academicYear: planningYear }));
     const projected = evaluateCoursework([...baseline, ...future]);
     // Every scheduled course must contribute to the model. Extra offerings only add load.
     if (!projected.satisfied) return;
-    if (future.some((_, index) => evaluateCoursework([...baseline, ...future.filter((_, other) => other !== index)]).satisfied)) return;
+    if (future.some((_, index) => !lockedIds.has(selection[index].id) &&
+      evaluateCoursework([...baseline, ...future.filter((_, other) => other !== index)]).satisfied)) return;
     hasCourseworkPath = true;
 
     const terms = periods.map((id) => {
@@ -138,6 +148,8 @@ export function generateRoadmap(input: RoadmapInput) {
   function changeCost(candidate: Candidate) {
     const courses = candidate.terms.flatMap(({ courses }) => courses);
     return [
+      commitments.filter(({ status, offeringId }) => status !== "none" && preserveOfferingIds.includes(offeringId) &&
+        !courses.some(({ id }) => id === offeringId)).length,
       Math.max(0, termIds.indexOf(candidate.completionTerm) - baselineCompletion),
       baselineOfferings.filter(({ courseId }) => !courses.some((course) => course.courseId === courseId)).length,
       courses.filter(({ id }) => !preserveOfferingIds.includes(id)).length +
@@ -154,9 +166,15 @@ export function generateRoadmap(input: RoadmapInput) {
   );
 
   if (candidates.length > 0) {
-    return { ...context, status: "found", candidates: candidates.slice(0, candidateLimit) } as const;
+    const visible = candidates.slice(0, candidateLimit);
+    const selected = candidates.find(({ id }) => id === includeCandidateId);
+    if (selected && !visible.includes(selected)) visible[visible.length - 1] = selected;
+    return { ...context, status: "found", candidates: visible } as const;
   }
 
+  if (locked.length && generateRoadmap({ ...input, commitments: [] }).status !== "no_plan") {
+    return { ...context, status: "no_plan", reason: "locked_conflict", conflicts: locked } as const;
+  }
   const missingPbl = !assumedBaseline.mandatoryCourseMet &&
     !eligible.some(({ courseId }) => courseId === diagnosisModel.requiredCourseId);
   const reason = missingPbl ? "missing_pbl"

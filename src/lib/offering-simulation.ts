@@ -8,7 +8,7 @@ export const simulationInputSchema = z.object({
 }).strict();
 
 export function simulateCancellation({ input, candidateId, offeringId }: z.infer<typeof simulationInputSchema>) {
-  const original = generateRoadmap(input);
+  const original = generateRoadmap(input, candidateId);
   const baseline = original.status === "found" ? original.candidates.find(({ id }) => id === candidateId) : undefined;
   const originalCourses = baseline?.terms.flatMap(({ courses }) => courses);
   const cancelled = originalCourses?.find(({ id }) => id === offeringId);

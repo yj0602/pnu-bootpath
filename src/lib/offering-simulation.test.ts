@@ -3,6 +3,7 @@ import { exampleRecords } from "./diagnosis";
 import { simulateCancellation } from "./offering-simulation";
 import { initialPlanningWindow } from "./roadmap-view";
 import { generateRoadmap, type RoadmapInput } from "./roadmap";
+import { lockReasons, type PlanCommitment } from "./plan-commitments";
 
 const input: RoadmapInput = { mode: "demo", records: [...exampleRecords], ...initialPlanningWindow };
 
@@ -35,5 +36,34 @@ describe("미개설 시뮬레이션", () => {
     if (baseline.status !== "found") throw new Error("기준 계획 없음");
     const preview = simulateCancellation({ input: withoutPbl, candidateId: baseline.candidates[0].id, offeringId: "demo-pbl-summer" });
     expect(preview?.result).toMatchObject({ status: "no_plan", reason: "missing_pbl" });
+  });
+
+  it.each(["applied", "confirmed"] as const)("참여 상태 %s의 기본 잠금은 수동 해제 전까지 적용을 막는다", (status) => {
+    const offeringId = "demo-networks-spring";
+    const commitment = { offeringId, status, manualLock: false, releasedDefaultLock: false };
+    const simulate = (record: PlanCommitment) => simulateCancellation({
+      input: { ...input, commitments: [record] }, candidateId: offeringId, offeringId,
+    });
+    expect(simulate(commitment)?.result).toMatchObject({ status: "no_plan", reason: "locked_conflict", conflicts: [commitment] });
+    const released = { ...commitment, releasedDefaultLock: true };
+    const preview = simulate(released);
+    expect(preview?.result).toHaveProperty("candidates.0.id", "demo-machine-learning-spring");
+    expect(preview?.input.commitments).toEqual([released]);
+    expect(lockReasons(released)).toEqual([]);
+  });
+
+  it("다른 과목이 미개설돼도 직접 잠금 항목을 유지한다", () => {
+    const offeringId = "demo-networks-spring";
+    const locked = { offeringId: "demo-algorithms-spring", status: "none", manualLock: true, releasedDefaultLock: false } as const;
+    const plan = { ...input, records: input.records.filter(({ courseId }) => courseId !== "computer-algorithms"), commitments: [locked] };
+    const original = generateRoadmap(plan);
+    if (original.status !== "found") throw new Error("기준 계획 없음");
+    const candidate = original.candidates.find(({ id }) => id.includes(offeringId));
+    if (!candidate) throw new Error("대상 계획 없음");
+    const result = simulateCancellation({ input: plan, candidateId: candidate.id, offeringId })?.result;
+    expect(result).toHaveProperty("candidates.0.id", "demo-algorithms-spring/demo-machine-learning-spring");
+    expect(generateRoadmap({ ...plan, excludedOfferingIds: [locked.offeringId] })).toMatchObject({
+      status: "no_plan", reason: "locked_conflict", conflicts: [locked],
+    });
   });
 });

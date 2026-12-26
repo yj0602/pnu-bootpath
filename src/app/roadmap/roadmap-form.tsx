@@ -254,9 +254,9 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
                     ))}
                   </div>
                 )}
-                <div key={candidate.id} className="result-transition"><TermBoard terms={candidate.terms} completionTerm={candidate.completionTerm} onSelect={setDetail} /></div>
+                <div key={`timeline-${candidate.id}`} className="result-transition"><TermBoard terms={candidate.terms} completionTerm={candidate.completionTerm} onSelect={setDetail} /></div>
                 {inputUsed && !dirty && !pending && !loading && (
-                  <CancellationPanel key={candidate.id} input={inputUsed} candidate={candidate} onApply={applySimulation} />
+                  <CancellationPanel key={`simulation-${candidate.id}`} input={inputUsed} candidate={candidate} onApply={applySimulation} />
                 )}
               </div>
             ) : result ? (

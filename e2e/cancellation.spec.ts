@@ -1,5 +1,19 @@
 import { expect, test } from "@playwright/test";
 
+test("내 기록 로드맵의 노선도와 시뮬레이션은 서로 다른 React 키를 사용한다", async ({ page }) => {
+  const duplicateKeyErrors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error" && message.text().includes("Encountered two children with the same key")) {
+      duplicateKeyErrors.push(message.text());
+    }
+  });
+  await page.goto("/roadmap");
+  await page.getByRole("button", { name: "로드맵 생성", exact: true }).click();
+  await expect(page.locator(".result-transition")).toContainText("컴퓨터알고리즘");
+  await expect(page.getByText("미개설 시뮬레이션", { exact: true })).toBeVisible();
+  expect(duplicateKeyErrors).toEqual([]);
+});
+
 test("미개설 대안을 비교하고 적용하거나 해제할 수 있다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/roadmap?mode=demo");

@@ -229,7 +229,7 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
                     ))}
                   </div>
                 )}
-                <div key={candidate.id} className="result-transition"><TermBoard terms={candidate.terms} onSelect={setDetail} /></div>
+                <div key={candidate.id} className="result-transition"><TermBoard terms={candidate.terms} completionTerm={candidate.completionTerm} onSelect={setDetail} /></div>
               </div>
             ) : result ? (
               <EmptyState>
@@ -237,7 +237,7 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
                 {result.status === "covered_by_in_progress" && "진행 중인 과목을 수료하면 2026학년도 기준의 요건을 충족할 것으로 예상됩니다."}
                 {result.status === "no_plan" && noPlanMessages[result.reason]}
               </EmptyState>
-            ) : pending || loading ? <TermBoardSkeleton count={termIds.indexOf(settings.targetTerm) - termIds.indexOf(settings.startTerm) + 1} /> : (
+            ) : pending || loading ? <TermBoardSkeleton route count={termIds.indexOf(settings.targetTerm) - termIds.indexOf(settings.startTerm) + 1} /> : (
               <EmptyState>시작 학기와 목표 학기를 선택하고 로드맵을 생성하세요. 한 학기만 보려면 두 값을 같게 선택하면 됩니다.</EmptyState>
             )}
           </section>

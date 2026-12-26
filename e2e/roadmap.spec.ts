@@ -9,6 +9,7 @@ test("진단 기록으로 한 학기 로드맵을 생성하고 시간 제약으�
   const timeline = result.getByRole("list", { name: "학기별 과목 배치" });
   await expect(result.getByText("조건부 계획")).toBeVisible();
   await expect(timeline.getByText("컴퓨터네트워크")).toBeVisible();
+  await expect(timeline.getByText("이수 예상", { exact: true })).toBeVisible();
   await expect(timeline.getByRole("heading")).toHaveCount(1);
 
   await result.getByRole("button", { name: /대안 1/ }).click();
@@ -36,5 +37,6 @@ test("모바일에서 직접 입력한 기록을 반영하고 공식 자료의 �
   await expect(timeline.getByText("머신러닝")).toBeVisible();
   await expect(timeline.getByText("개설·시간표 확인 필요")).toBeVisible();
   await expect(timeline.getByRole("heading")).toHaveCount(3);
+  await expect(timeline.getByText("이수 예상", { exact: true })).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

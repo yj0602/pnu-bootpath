@@ -44,7 +44,7 @@ export const programs: readonly Program[] = [
     id: "nvidia-deep-learning-pbl", color: tracks["convergence-ai"].color, summary: "한컴이노스트림 135시간 딥러닝", period: ["2026-06-25", "2026-07-20"], title: "NVIDIA 딥러닝 PBL", format: "중급 몰입형",
     audience: "모든 전공 2~4학년 재학생", dates: "2026.06.25–07.20", deadline: "2026.06.04",
     description: "한컴이노스트림이 참여한 과정. 실시간 온라인 교육과 오프라인 교육을 합쳐 총 135시간으로 공지됐습니다.",
-    recognition: "융합 AI 트랙 중급형 2의 중급 몰입형 과목. 다른 트랙은 학교 이수 가이드에만 인정 과목으로 표시되어 신청 전 확인이 필요합니다.",
+    recognition: "모든 트랙 중급형 2의 중급 몰입형 과목. 전공·산업 트랙은 고급형 1·4에서도 인정",
     goal: { track: "convergence-ai", stage: "intermediate" }, source: sources.summerPbl,
   },
   {

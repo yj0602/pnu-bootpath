@@ -1,6 +1,5 @@
 import { referenceModels, summarizeModel } from "../../lib/completion-models";
 import { evaluateGoal, type CourseRecord } from "../../lib/diagnosis";
-import { tracks } from "../../lib/curriculum";
 import type { Goal } from "../../lib/goal";
 import { Button } from "../../components/workspace-ui";
 
@@ -26,7 +25,7 @@ export function RouteChoices({ goal, records, onChange }: {
           const model = referenceModels.find(({ id }) => id === route.modelId) ?? referenceModels[0];
           return (
             <button type="button" key={model.id} aria-pressed={selected === model.id} onClick={() => onChange({ ...goal, model: goal.model === model.id ? undefined : model.id })}>
-              <small>{model.name} · {route.closed ? "신규 개설 없음" : !route.feasible ? "현재 기록으로 불가" : route.remaining ? `${route.remaining}과목 남음` : "충족"}</small>
+              <small>{model.name} · {route.closed ? "2026년 운영 종료" : !route.feasible ? "현재 기록으로 불가" : route.remaining ? `${route.remaining}과목 남음` : "충족"}</small>
               <strong>{summarizeModel(model)}</strong>
               {model.pbl && <small>{model.pbl === "aiSprint" ? "AI 스프린트 PBL 포함" : "교과형 PBL 1과목 포함"}</small>}
             </button>
@@ -35,7 +34,7 @@ export function RouteChoices({ goal, records, onChange }: {
       </div>
       {closed.length > 0 && (
         <p className="routes-note">
-          {closed.join("·")}에 필요한 중급 몰입형은 {tracks[goal.track].intensive === "unopened" ? "이 트랙에 개설되지 않음" : "이 트랙의 개설 여부 확인 필요"}. 딥러닝 PBL을 이수했다면 인정.
+          {closed.join("·")}에 필요한 딥러닝 PBL은 2026년 운영 종료. 이수한 경우 인정.
           {goal.stage === "intermediate" && <Button variant="ghost" onClick={() => onChange({ track: "convergence-ai", stage: "intermediate" })}>융합 AI로 보기</Button>}
         </p>
       )}

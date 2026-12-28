@@ -99,9 +99,6 @@ export const courseIds = Object.keys(catalog) as [CourseId, ...CourseId[]];
 
 // Approved courses per stage group. The value tells students when the course is recommended.
 type TrackCourses = Partial<Record<Group, Partial<Record<CourseId, string>>>>;
-// A finished intermediate intensive course counts in these tracks, but new plans leave it out.
-// unopened: the school's guide says the track does not run one. unconfirmed: the documents disagree.
-type IntensiveStatus = "unopened" | "unconfirmed";
 
 const majorIntroductory = { "intro-ai": "정컴 3-2 · AI전공 2-2", "ai-programming": "권장 2-2" };
 const sprint = { "ai-sprint-pbl": "2026 여름 운영" };
@@ -110,22 +107,22 @@ const systemsIntermediate = {
 };
 const capstone = { "capstone-design": "권장 4학년 · 교과형 PBL" };
 const unknownRun = "운영 시기 확인 필요";
-const recordedIntensive = { "nvidia-deep-learning-pbl": "이수한 경우에만 인정" };
+const recordedIntensive = { "nvidia-deep-learning-pbl": "2026 여름 운영 종료" };
 
 // Colors follow the track page of the official 2026 briefing (PDF p.7).
 const trackCatalog = {
   "cloud-ai": {
-    name: "클라우드 AI", color: "#c2255c", audience: "정보컴퓨터공학부·인공지능전공", intensive: "unopened",
+    name: "클라우드 AI", color: "#c2255c", audience: "정보컴퓨터공학부·인공지능전공", finishedIntensiveOnly: true,
     courses: {
       introductoryCourse: majorIntroductory,
-      intermediateCourse: { ...systemsIntermediate, "computer-algorithms": "권장 3-1 · 중급형 필수 여부 확인 필요" },
+      intermediateCourse: systemsIntermediate,
       advancedCourse: { "embedded-systems": "권장 3-2 · 교과형 PBL", "cloud-computing": "권장 4-1", "quantum-computing": "권장 4-2", "iot-platform": "권장 4-2 · 교과형 PBL" },
       intermediateIntensive: recordedIntensive,
       advancedIntensive: { "cloud-ai-pbl": "2026 여름 운영" },
     },
   },
   "physical-ai": {
-    name: "피지컬 AI", color: "#c9342b", audience: "정보컴퓨터공학부·인공지능전공", intensive: "unopened",
+    name: "피지컬 AI", color: "#c9342b", audience: "정보컴퓨터공학부·인공지능전공", finishedIntensiveOnly: true,
     courses: {
       introductoryCourse: majorIntroductory,
       intermediateCourse: systemsIntermediate,
@@ -135,7 +132,7 @@ const trackCatalog = {
     },
   },
   "generative-ai": {
-    name: "생성형 AI", color: "#25803e", audience: "정보컴퓨터공학부·인공지능전공", intensive: "unopened",
+    name: "생성형 AI", color: "#25803e", audience: "정보컴퓨터공학부·인공지능전공", finishedIntensiveOnly: true,
     courses: {
       introductoryCourse: majorIntroductory,
       intermediateCourse: { ...sprint, "computer-algorithms": "권장 3-1", "machine-learning": "권장 3-1", "data-mining": "권장 3-2", "visual-computing": "권장 4-1", "reinforcement-learning": "권장 4-2" },
@@ -145,9 +142,9 @@ const trackCatalog = {
     },
   },
   "xr": {
-    name: "XR·공간컴퓨팅", color: "#0a8080", audience: "정보컴퓨터공학부·인공지능전공", intensive: "unopened",
+    name: "XR·공간컴퓨팅", color: "#0a8080", audience: "정보컴퓨터공학부·인공지능전공", finishedIntensiveOnly: true,
     courses: {
-      introductoryCourse: { ...majorIntroductory, "ai-programming": "권장 2-2 · 초급형 필수 여부 확인 필요" },
+      introductoryCourse: majorIntroductory,
       intermediateCourse: { ...sprint, "computer-algorithms": "권장 3-1", "machine-learning": "권장 3-1", "data-mining": "권장 3-2", "deep-learning-programming": "권장 3-2", "visual-computing": "권장 4-1" },
       advancedCourse: { "computer-graphics": "권장 3-2", "virtual-reality": "권장 4-1", "human-computer-interaction": "권장 4-2", ...capstone },
       intermediateIntensive: recordedIntensive,
@@ -155,7 +152,7 @@ const trackCatalog = {
     },
   },
   "security-ai": {
-    name: "AI융합보안", color: "#1679b3", audience: "정보컴퓨터공학부·인공지능전공", intensive: "unopened",
+    name: "AI융합보안", color: "#1679b3", audience: "정보컴퓨터공학부·인공지능전공", finishedIntensiveOnly: true,
     courses: {
       introductoryCourse: majorIntroductory,
       intermediateCourse: { ...sprint, "computer-algorithms": "권장 3-1", "information-security": "권장 3-1", "machine-learning": "권장 4-1", "data-mining": "권장 4-2" },
@@ -165,7 +162,7 @@ const trackCatalog = {
     },
   },
   "industrial-ai": {
-    name: "산업 AI", color: "#2f5fc4", audience: "산업공학과", intensive: "unconfirmed",
+    name: "산업 AI", color: "#2f5fc4", audience: "산업공학과", finishedIntensiveOnly: true,
     courses: {
       introductoryCourse: { "industrial-data-science": "권장 2-2" },
       intermediateCourse: { ...sprint, "manufacturing-engineering": "권장 2-1", "operations-management": "권장 2-2", "ie-data-mining": "권장 3-1", "ie-intro-ai": "권장 3-2", "quality-management": "권장 3-2" },
@@ -179,13 +176,14 @@ const trackCatalog = {
     courses: {
       introductoryCourse: { "convergence-data-mining": "개설 학기 확인 필요", "ai-community-problem-solving": "교양 · 개설 학기 확인 필요" },
       intermediateCourse: sprint,
-      intermediateIntensive: { "nvidia-deep-learning-pbl": "2026 여름 운영", "data-analysis-pbl": unknownRun },
+      intermediateIntensive: { "nvidia-deep-learning-pbl": "2026 여름 운영 · 재개설 미확인", "data-analysis-pbl": unknownRun },
     },
   },
 } as const satisfies Record<string, Track>;
 
 export type TrackId = keyof typeof trackCatalog;
-export type Track = { name: string; color: string; audience: string; intensive?: IntensiveStatus; courses: TrackCourses };
+// finishedIntensiveOnly: the 2026 intermediate intensive course counts once finished, but new plans leave it out.
+export type Track = { name: string; color: string; audience: string; finishedIntensiveOnly?: true; courses: TrackCourses };
 export const tracks: Record<TrackId, Track> = trackCatalog;
 export const trackIds = Object.keys(trackCatalog) as [TrackId, ...TrackId[]];
 
@@ -195,7 +193,7 @@ export function trackCourseIds(trackId: TrackId, group: Group) {
 
 // Groups whose courses count once finished but are never proposed as new courses.
 export function isClosedGroup(trackId: TrackId, group: Group) {
-  return group === "intermediateIntensive" && tracks[trackId].intensive !== undefined;
+  return group === "intermediateIntensive" && tracks[trackId].finishedIntensiveOnly === true;
 }
 
 export function trackStyle(trackId: TrackId) {

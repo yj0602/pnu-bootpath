@@ -19,7 +19,7 @@ export async function interpretRequest(text: string, { goal, startTerm, targetTe
     "- blocks: weekly times when the student cannot attend classes. weekday 0=월 … 6=일, one entry per weekday. 오전=09:00-12:00, 오후=13:00-18:00, 저녁=18:00-21:00, 하루 종일 or no time given=09:00-18:00, N시 이후=N:00-21:00, N시 이전=09:00-N:00. terms lists the terms named in the sentence, otherwise it is empty.",
     "- skippedTerms: terms in which the student takes no courses at all, such as 휴학 or a full-time 현장실습 for the whole term.",
     "- excluded: courses that must not be planned. scope is planned when the class was cancelled, full, or registration failed without naming a term, a term ID when a term is named, and all when the student does not want the course.",
-    "- startTerm, targetTerm: set only when the student changes when to start or finish. \"한 학기 더\" or \"한 학기 늦어져도 괜찮아\" moves targetTerm from the current value to the next term.",
+    "- startTerm, targetTerm: set when the student says when to start or finish. \"여름방학까지 끝내고 싶어\" sets targetTerm to summer. \"한 학기 더\" or \"한 학기 늦어져도 괜찮아\" moves targetTerm from the current value to the next term.",
     "- creditsPerTerm: set only when the student gives a credit limit per term. One regular course is 3 credits.",
     "- unsupported: true when the sentence also asks for anything else, such as adding a certain course, changing the track, judging completion, or an unrelated topic.",
     `Sentence: ${JSON.stringify(text)}`,
@@ -47,9 +47,10 @@ export async function interpretRequest(text: string, { goal, startTerm, targetTe
       unsupported: { type: "BOOLEAN" },
     },
   }));
-  // The model sometimes repeats the current conditions. Those are not changes.
+  // The model sometimes lists every term instead of none, or repeats the current conditions. Those are not changes.
   return {
     ...changes,
+    blocks: changes.blocks.map((block) => termIds.every((id) => block.terms.includes(id)) ? { ...block, terms: [] } : block),
     startTerm: changes.startTerm === startTerm ? undefined : changes.startTerm,
     targetTerm: changes.targetTerm === targetTerm ? undefined : changes.targetTerm,
     creditsPerTerm: changes.creditsPerTerm === creditsPerTerm ? undefined : changes.creditsPerTerm,

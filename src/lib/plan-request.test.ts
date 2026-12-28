@@ -107,6 +107,14 @@ describe("문장 해석 API", () => {
     expect((await (await post("학기당 3학점까지")).json()).request.conditions).toEqual(["학기당 3학점 이하"]);
   });
 
+  it("모든 학기를 나열한 시간은 매 학기 못 듣는 시간으로 본다", async () => {
+    const terms = ["spring", "summer", "fall", "winter"];
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(answer({ ...none, blocks: [{ ...mondayMorning, terms }] })));
+    expect(await (await post("월요일 오전에 인턴해요")).json()).toMatchObject({
+      input: { blockedSlot: mondayMorning }, request: { conditions: ["월요일 09:00–12:00 수강 불가"] },
+    });
+  });
+
   it("허용하지 않은 과목이나 시간이 오면 적용하지 않는다", async () => {
     for (const wrong of [
       { ...none, excluded: [{ courseId: "invented-course", scope: "all" }] },

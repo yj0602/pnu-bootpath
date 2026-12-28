@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { evaluateModelCombination, referenceModels } from "./completion-models";
 
 export const diagnosisSources = [
   {
@@ -75,7 +76,7 @@ export const diagnosisModel = {
   sourceCheckedOn: "2026-12-25",
   version: "cloud-ai-intermediate-1-2026-v1",
   requiredCourseId: "ai-sprint-pbl",
-  requiredCourseCount: 3,
+  requiredCourseCount: referenceModels[1].counts.intermediateCourse,
   minimumRecentCourses: 2,
 } as const;
 
@@ -97,8 +98,9 @@ export function evaluateCoursework(records: readonly Pick<CourseRecord, "courseI
     ? [requiredCourse, ...otherCourses.slice(0, requiredCourseCount - 1)]
     : otherCourses.slice(0, requiredCourseCount);
   const recentCount = selected.filter((record) => record.academicYear >= academicYear).length;
-  const courseCountMet = selected.length >= requiredCourseCount;
-  const mandatoryCourseMet = Boolean(requiredCourse);
+  const { countsMet: courseCountMet, pblMet: mandatoryCourseMet } = evaluateModelCombination(referenceModels[1], selected.map(({ courseId }) => ({
+    id: courseId, group: "intermediateCourse", pbl: courseId === requiredCourseId ? "aiSprint" : undefined,
+  })));
   const recentCourseCountMet = recentCount >= minimumRecentCourses;
 
   return {

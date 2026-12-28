@@ -13,7 +13,7 @@ import {
 
 const time = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
 
-const blockedSlotSchema = z.object({
+export const blockedSlotSchema = z.object({
   weekday: z.number().int().min(0).max(weekdayNames.length - 1),
   start: time,
   end: time,
@@ -24,6 +24,7 @@ export const roadmapInputSchema = diagnosisInputSchema.extend({
   targetTerm: z.enum(termIds),
   creditsPerTerm: z.number().int().min(0).max(24),
   blockedSlot: blockedSlotSchema.optional(),
+  simulatedBlocks: z.array(z.object({ termId: z.enum(termIds), slot: blockedSlotSchema }).strict()).max(12).optional(),
   excludedOfferingIds: z.array(z.string().max(80)).max(10).optional(),
   preserveOfferingIds: z.array(z.string().max(80)).max(3).optional(),
   commitments: z.array(commitmentSchema).max(10).optional(),
@@ -53,14 +54,15 @@ type Candidate = {
 
 const candidateLimit = 3;
 
-function overlaps(left: WeeklySlot, right: WeeklySlot) {
+export function overlaps(left: WeeklySlot, right: WeeklySlot) {
   return left.weekday === right.weekday && left.start < right.end && right.start < left.end;
 }
 
-function hasScheduleConflict(offerings: Offering[], unavailable?: WeeklySlot) {
+function hasScheduleConflict(offerings: Offering[], unavailable: WeeklySlot | undefined, blocks: NonNullable<RoadmapInput["simulatedBlocks"]>) {
   return offerings.some(({ meeting, termId }, index) => {
     if (!meeting) return false;
     if (unavailable && overlaps(meeting, unavailable)) return true;
+    if (blocks.some((block) => block.termId === termId && overlaps(meeting, block.slot))) return true;
     return offerings.slice(index + 1).some((other) =>
       other.termId === termId && other.meeting && overlaps(meeting, other.meeting),
     );
@@ -68,7 +70,7 @@ function hasScheduleConflict(offerings: Offering[], unavailable?: WeeklySlot) {
 }
 
 export function generateRoadmap(input: RoadmapInput, includeCandidateId?: string) {
-  const { mode, records, startTerm, targetTerm, creditsPerTerm, blockedSlot, excludedOfferingIds = [], preserveOfferingIds = [], commitments = [] } = roadmapInputSchema.parse(input);
+  const { mode, records, startTerm, targetTerm, creditsPerTerm, blockedSlot, simulatedBlocks = [], excludedOfferingIds = [], preserveOfferingIds = [], commitments = [] } = roadmapInputSchema.parse(input);
   const locked = commitments.filter((commitment) => lockReasons(commitment).length > 0);
   const completed = records.filter(({ state }) => state === "completed");
   const inProgress = records.filter(({ state }) => state === "in_progress");
@@ -92,7 +94,10 @@ export function generateRoadmap(input: RoadmapInput, includeCandidateId?: string
   const catalog = mode === "demo" ? exampleOfferings : manualOfferings;
   const existingIds = new Set(baseline.map(({ courseId }) => courseId));
   const eligible = catalog.filter(({ id, courseId, termId }) => periods.includes(termId) && !existingIds.has(courseId) && !excludedOfferingIds.includes(id));
-  const unavailableLocks = locked.filter(({ offeringId }) => !eligible.some(({ id }) => id === offeringId));
+  const unavailableLocks = locked.filter(({ offeringId }) => {
+    const offering = eligible.find(({ id }) => id === offeringId);
+    return !offering || hasScheduleConflict([offering], blockedSlot, simulatedBlocks);
+  });
   if (unavailableLocks.length) return { ...context, status: "no_plan", reason: "locked_conflict", conflicts: unavailableLocks } as const;
   const lockedIds = new Set(locked.map(({ offeringId }) => offeringId));
   const groups = [...new Set(eligible.map(({ courseId }) => courseId))]
@@ -126,7 +131,7 @@ export function generateRoadmap(input: RoadmapInput, includeCandidateId?: string
     const peakCredits = Math.max(...terms.map(({ credits }) => credits));
     if (peakCredits > creditsPerTerm) return;
     hasCreditPath = true;
-    if (hasScheduleConflict(selection, blockedSlot)) return;
+    if (hasScheduleConflict(selection, blockedSlot, simulatedBlocks)) return;
 
     const completion = terms.findLast(({ courses }) => courses.length > 0);
     if (!completion) return;

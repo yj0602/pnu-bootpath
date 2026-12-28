@@ -30,6 +30,20 @@ describe("미개설 시뮬레이션", () => {
     expect(simulateCancellation({ input, candidateId: "unknown", offeringId: "demo-networks-spring" })).toBeNull();
   });
 
+  it("같은 학기의 시간 충돌만 제외하고 다른 학기로 이동할 수 있다", () => {
+    const offeringId = "demo-networks-spring";
+    const unavailable = { weekday: 0, start: "09:00", end: "10:15" };
+    const preview = simulateCancellation({ input, candidateId: offeringId, offeringId, unavailable });
+    expect(preview?.result).toHaveProperty("candidates.0.id", "demo-networks-fall");
+    expect(preview?.input.simulatedBlocks).toEqual([{ termId: "spring", slot: unavailable }]);
+    expect(preview?.input.excludedOfferingIds).toBeUndefined();
+    expect(simulateCancellation({ input, candidateId: offeringId, offeringId, unavailable: { ...unavailable, start: "10:15", end: "11:15" } })).toBeNull();
+
+    const commitment = { offeringId, status: "applied", manualLock: false, releasedDefaultLock: false } as const;
+    const locked = simulateCancellation({ input: { ...input, commitments: [commitment] }, candidateId: offeringId, offeringId, unavailable });
+    expect(locked?.result).toMatchObject({ status: "no_plan", reason: "locked_conflict", conflicts: [commitment] });
+  });
+
   it("필수 과목을 제외해 대안이 없으면 해 없음으로 응답한다", () => {
     const withoutPbl = { ...input, records: input.records.filter(({ courseId }) => courseId !== "ai-sprint-pbl") };
     const baseline = generateRoadmap(withoutPbl);

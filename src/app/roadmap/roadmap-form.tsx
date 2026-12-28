@@ -128,11 +128,12 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
     if (!records) return;
     const { startTerm, targetTerm, credits, weekday, start, end } = settings;
     const blockedSlot = weekday === "" ? undefined : { weekday: Number(weekday), start, end };
-    const reset = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "reset-cancellations";
+    const action = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
     const input = roadmapInputSchema.safeParse({
       mode, records, startTerm, targetTerm, creditsPerTerm: Number(credits), blockedSlot,
-      excludedOfferingIds: reset ? undefined : inputUsed?.excludedOfferingIds,
-      preserveOfferingIds: reset ? undefined : inputUsed?.preserveOfferingIds,
+      excludedOfferingIds: action === "reset-cancellations" ? undefined : inputUsed?.excludedOfferingIds,
+      simulatedBlocks: action === "reset-schedule" ? undefined : inputUsed?.simulatedBlocks,
+      preserveOfferingIds: action?.startsWith("reset-") ? undefined : inputUsed?.preserveOfferingIds,
       commitments: inputUsed?.commitments,
     });
     if (!input.success) {
@@ -167,13 +168,17 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
     if (inputUsed) rememberRoadmap(inputUsed, id);
   }
 
-  function applySimulation(simulation: CancellationSimulation) {
+  function applySimulation(simulation: CancellationSimulation, candidateId: string) {
     if (simulation.result.status !== "found" || dirty || pending) return;
-    const firstId = simulation.result.candidates[0].id;
-    setResult(simulation.result);
+    const validated = generateRoadmap(simulation.input, candidateId);
+    if (validated.status !== "found" || !validated.candidates.some(({ id }) => id === candidateId)) {
+      setError("현재 조건에서 대안을 적용할 수 없습니다. 다시 계산해 주세요.");
+      return;
+    }
+    setResult(validated);
     setInputUsed(simulation.input);
-    setSelectedId(firstId);
-    rememberRoadmap(simulation.input, firstId);
+    setSelectedId(candidateId);
+    rememberRoadmap(simulation.input, candidateId);
     document.getElementById("roadmap-result-title")?.focus();
   }
 
@@ -256,6 +261,12 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
                 <div className="cancellation-applied">
                   <span className="small muted">미개설 가정 {inputUsed.excludedOfferingIds.length}건 적용 중</span>
                   <Button variant="ghost" type="submit" value="reset-cancellations">미개설 가정 해제</Button>
+                </div>
+              ) : null}
+              {inputUsed?.simulatedBlocks?.length ? (
+                <div className="cancellation-applied">
+                  <span className="small muted">일정 가정 {inputUsed.simulatedBlocks.length}건 적용 중</span>
+                  <Button variant="ghost" type="submit" value="reset-schedule">일정 가정 해제</Button>
                 </div>
               ) : null}
             </fieldset>

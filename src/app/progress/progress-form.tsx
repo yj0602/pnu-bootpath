@@ -12,6 +12,7 @@ import {
   type DiagnosisInput,
 } from "../../lib/diagnosis";
 import { readManualRecords, saveManualRecords, saveRoadmapDraft } from "../../lib/diagnosis-storage";
+import { EvidencePanel } from "./evidence-panel";
 
 const yearOptions = Array.from({ length: diagnosisModel.academicYear - 1999 }, (_, index) => diagnosisModel.academicYear - index);
 
@@ -188,6 +189,7 @@ export function ProgressForm({ mode, initialRecords, initialDiagnosis }: {
                   onClick={() => saveRoadmapDraft(mode, records)}
                 >로드맵 만들기 <Icon name="arrow" /></ButtonLink>}
               </div>
+              {!dirty && !pending && <EvidencePanel input={{ mode, records }} />}
             </div>
           ) : pending || loadingRecords ? <SkeletonRows count={5} /> : (
             <EmptyState>과목 기록을 제출하면 현재 이수와 예정 과목을 포함한 결과를 비교할 수 있습니다.</EmptyState>

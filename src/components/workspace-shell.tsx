@@ -9,6 +9,7 @@ const navigation = [
   { title: "내 계획", description: "학기 일정과 이수 요건 요약", href: "/", icon: "overview" },
   { title: "이수 진단", description: "수강 기록과 충족 요건 확인", href: "/progress", icon: "progress" },
   { title: "학기별 로드맵", description: "학기별 추천 계획 생성과 대안 비교", href: "/roadmap", icon: "calendar" },
+  { title: "프로그램 탐색", description: "트랙별 검증 범위와 지난 모집 기록 비교", href: "/programs", icon: "file" },
 ] as const satisfies readonly { title: string; description: string; href: string; icon: IconName }[];
 
 const destinations = [
@@ -32,7 +33,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     words.every((word) => `${title} ${description}`.toLocaleLowerCase().includes(word)),
   );
   const selectedIndex = Math.min(activeIndex, Math.max(0, matches.length - 1));
-  const current = navigation.find(({ href }) => href === path);
+  const current = navigation.find(({ href }) => href === path || (href !== "/" && path.startsWith(`${href}/`)));
 
   const openCommands = useCallback(() => {
     if (dialog.current?.open) return;
@@ -94,7 +95,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         <nav id="workspace-navigation" className="workspace-navigation" aria-label="주 메뉴">
           <span className="nav-caption">작업 공간</span>
           {navigation.map(({ title, href, icon }) => (
-            <Link key={href} href={href} className="rail-link" title={title} aria-label={title} aria-current={path === href ? "page" : undefined}>
+            <Link key={href} href={href} className="rail-link" title={title} aria-label={title} aria-current={current?.href === href ? "page" : undefined}>
               <Icon name={icon} /><span>{title}</span>
             </Link>
           ))}
@@ -115,8 +116,8 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         </header>
         <nav className="mobile-navigation" aria-label="주 메뉴">
           {navigation.map(({ title, href, icon }) => (
-            <Link href={href} key={href} aria-label={title} aria-current={path === href ? "page" : undefined}>
-              <Icon name={icon} /><span>{href === "/roadmap" ? "로드맵" : title}</span>
+            <Link href={href} key={href} aria-label={title} aria-current={current?.href === href ? "page" : undefined}>
+              <Icon name={icon} /><span>{href === "/roadmap" ? "로드맵" : href === "/programs" ? "프로그램" : title}</span>
             </Link>
           ))}
         </nav>

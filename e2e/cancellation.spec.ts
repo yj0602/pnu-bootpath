@@ -31,7 +31,7 @@ test("미개설 대안을 비교하고 적용하거나 해제할 수 있다", as
   await page.getByRole("button", { name: /^폐강되면/ }).click();
   await page.getByRole("button", { name: "이 노선으로 변경" }).click();
   await expect(active.getByText("머신러닝")).toBeVisible();
-  await page.getByRole("button", { name: "폐강 가정 1건 해제" }).click();
+  await page.getByRole("button", { name: "과목 제외 1건 해제" }).click();
   await expect(active.getByText("컴퓨터네트워크")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

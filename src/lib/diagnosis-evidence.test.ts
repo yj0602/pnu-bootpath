@@ -43,9 +43,10 @@ it("잘못된 근거 또는 제공자 오류에는 기본 설명을 유지한다
   vi.stubEnv("GEMINI_API_KEY", "test-key");
   vi.stubEnv("GEMINI_MODEL", "gemini-test");
   const send = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json({ candidates: [{ finishReason: "STOP", content: { parts: [{ text: '{"supportingIds":["invented"]}' }] } }] }))
-    .mockResolvedValueOnce(new Response(null, { status: 429 }));
+    .mockResolvedValue(new Response(null, { status: 429 }));
   vi.stubGlobal("fetch", send);
   expect(await (await request([])).json()).toMatchObject({ mode: "basic", focus: "required" });
   expect(await (await request([exampleRecords[0], exampleRecords[1]].map((record) => ({ ...record })))).json()).toMatchObject({ mode: "basic", focus: "coursework" });
-  expect(send).toHaveBeenCalledTimes(2);
+  // The configured model and one fallback were tried before giving up.
+  expect(send).toHaveBeenCalledTimes(3);
 });

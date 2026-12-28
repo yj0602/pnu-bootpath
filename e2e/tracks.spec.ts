@@ -67,12 +67,12 @@ test("로드맵에서 트랙을 바꾸면 이전 가정을 버리고 새 트랙�
   await page.goto("/roadmap?mode=demo");
   await page.getByRole("button", { name: /^폐강되면/ }).click();
   await page.getByRole("button", { name: "이 노선으로 변경" }).click();
-  await expect(page.getByRole("button", { name: "폐강 가정 1건 해제" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "과목 제외 1건 해제" })).toBeVisible();
   await page.getByLabel("트랙", { exact: true }).selectOption("industrial-ai");
   await expect(page.getByText(/조건이 변경되었습니다/)).toBeVisible();
   await page.getByRole("button", { name: "로드맵 만들기", exact: true }).click();
   const board = page.getByRole("list", { name: "학기별 과목 배치" });
   await expect(board.getByText("머신러닝")).toHaveCount(0);
   await expect(board.getByText(/제조공학|데이터마이닝|생산운영관리|인공지능개론|품질경영/).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "폐강 가정 1건 해제" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "과목 제외 1건 해제" })).toHaveCount(0);
 });

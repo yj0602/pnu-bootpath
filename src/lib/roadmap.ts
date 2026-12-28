@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { groupIds, type Model, type ModelId } from "./completion-models";
-import { isClosedGroup, trackCourseIds } from "./curriculum";
+import { plannableCourseIds, trackCourseIds } from "./curriculum";
 import { completesModel, completionRule, diagnosisInputSchema, evaluateGoal } from "./diagnosis";
 import { goalModels, requiredCourseIds } from "./goal";
 import { commitmentSchema, lockReasons } from "./plan-commitments";
@@ -30,6 +30,8 @@ export const roadmapInputSchema = diagnosisInputSchema.extend({
   blockedSlot: blockedSlotSchema.optional(),
   simulatedBlocks: z.array(z.object({ termId: z.enum(termIds), slot: blockedSlotSchema }).strict()).max(12).optional(),
   excludedOfferingIds: z.array(z.string().max(80)).max(10).optional(),
+  // Terms in which no course is taken, such as a leave or a full-time placement.
+  skippedTerms: z.array(z.enum(termIds)).max(termIds.length).optional(),
   preserveOfferingIds: z.array(z.string().max(80)).max(16).optional(),
   commitments: z.array(commitmentSchema).max(10).optional(),
 }).refine(
@@ -78,7 +80,7 @@ function hasScheduleConflict(offerings: Offering[], unavailable: WeeklySlot | un
 }
 
 export function generateRoadmap(input: RoadmapInput, includeCandidateId?: string) {
-  const { mode, goal, records, startTerm, targetTerm, creditsPerTerm, blockedSlot, simulatedBlocks = [], excludedOfferingIds = [], preserveOfferingIds = [], commitments = [] } = roadmapInputSchema.parse(input);
+  const { mode, goal, records, startTerm, targetTerm, creditsPerTerm, blockedSlot, simulatedBlocks = [], excludedOfferingIds = [], skippedTerms = [], preserveOfferingIds = [], commitments = [] } = roadmapInputSchema.parse(input);
   const locked = commitments.filter((commitment) => lockReasons(commitment).length > 0);
   const completed = records.filter(({ state }) => state === "completed");
   const inProgress = records.filter(({ state }) => state === "in_progress");
@@ -103,9 +105,9 @@ export function generateRoadmap(input: RoadmapInput, includeCandidateId?: string
 
   const catalog = mode === "demo" ? exampleOfferings : manualOfferings;
   const existingIds = new Set(baseline.map(({ courseId }) => courseId));
-  const trackIds = new Set(groupIds.filter((group) => !isClosedGroup(goal.track, group)).flatMap((group) => trackCourseIds(goal.track, group)));
+  const trackIds = new Set(plannableCourseIds(goal.track));
   const eligible = catalog.filter(({ id, courseId, termId }) => trackIds.has(courseId) &&
-    periods.includes(termId) && !existingIds.has(courseId) && !excludedOfferingIds.includes(id));
+    periods.includes(termId) && !skippedTerms.includes(termId) && !existingIds.has(courseId) && !excludedOfferingIds.includes(id));
   const lockedOfferings = locked.flatMap(({ offeringId }) => eligible.find(({ id }) => id === offeringId) ?? []);
   const unavailableLocks = locked.filter(({ offeringId }) => {
     const offering = lockedOfferings.find(({ id }) => id === offeringId);

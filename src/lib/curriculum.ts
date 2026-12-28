@@ -1,4 +1,4 @@
-import type { Group, ModelId } from "./completion-models";
+import { groupIds, type Group, type ModelId } from "./completion-models";
 
 export const termIds = ["spring", "summer", "fall", "winter"] as const;
 export type TermId = (typeof termIds)[number];
@@ -197,6 +197,11 @@ export function trackCourseIds(trackId: TrackId, group: Group) {
 // Groups whose courses count once finished but are never proposed as new courses.
 export function isClosedGroup(trackId: TrackId, group: Group) {
   return group === "intermediateIntensive" && tracks[trackId].finishedIntensiveOnly === true;
+}
+
+// Every approved course that a new plan may include.
+export function plannableCourseIds(trackId: TrackId) {
+  return groupIds.filter((group) => !isClosedGroup(trackId, group)).flatMap((group) => trackCourseIds(trackId, group));
 }
 
 export function trackStyle(trackId: TrackId) {

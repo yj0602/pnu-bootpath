@@ -15,6 +15,11 @@
 .plan-assumptions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .plan-assumptions .button { min-height: 40px; padding-inline: 14px 10px; color: var(--action); background: var(--action-soft); font-size: var(--text-s); }
 .plan-assumptions svg { width: 16px; height: 16px; }
+.request-form { display: grid; gap: 6px; max-width: 720px; margin: 0 0 28px; }
+.request-form label { font-weight: 600; }
+.request-form > div:first-of-type { display: flex; gap: 8px; }
+.request-form input { flex: 1; min-width: 0; }
+.request-form .button { flex: none; }
 .plan-reason { margin-top: 8px; font-size: 1.125rem; }
 .route-status { margin: 16px 0; color: var(--ink-3); font-weight: 500; }
 
@@ -74,6 +79,8 @@ button.course-main:hover strong { text-decoration: underline; text-underline-off
 .detour[data-blocked=true] { box-shadow: inset 0 0 0 3px var(--ink), var(--shadow-float); }
 .detour h3 { font-size: 1.375rem; font-weight: 600; line-height: 1.3; letter-spacing: -.035em; }
 .detour-summary p { margin-top: 2px; color: var(--ink-2); font-weight: 400; }
+.detour-conditions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.detour-conditions li { padding: 3px 9px; border-radius: var(--radius-s); background: var(--detour-sign); font-size: var(--text-s); font-weight: 500; }
 .detour-options { grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: wrap; gap: 8px; }
 .detour-options button[aria-pressed=true] { background: var(--detour-soft); box-shadow: inset 0 0 0 2.5px var(--detour); }
 .detour .lock-list { grid-column: 1 / -1; grid-row: 2; margin: 0; }

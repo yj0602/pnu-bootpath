@@ -14,9 +14,9 @@ import { generateRoadmap, roadmapInputSchema, type RoadmapInput, type RoadmapRes
 import { lockReasons, participationLabels, type PlanCommitment } from "../../lib/plan-commitments";
 import { exampleOfferings, manualOfferings, roadmapTerms, termIds, weekdayNames, type TermId } from "../../lib/roadmap-catalog";
 import { initialPlanningWindow, planningWindow, readRecentRoadmap, rememberRoadmap } from "../../lib/roadmap-view";
-import type { CancellationSimulation } from "../../lib/offering-simulation";
 import { DetourPanel } from "./detour-panel";
-import { useDetour } from "./use-detour";
+import { RequestForm } from "./request-form";
+import { useDetour, type PlanPreview } from "./use-detour";
 
 const noPlanMessages = {
   missing_pbl: "중급형 1 필수 과목인 AI 스프린트 PBL은 여름계절학기 후보입니다. 기간에 여름을 포함하세요.",
@@ -47,6 +47,15 @@ const defaultSettings: Settings = {
   start: "09:00",
   end: "11:00",
 };
+
+function settingsFrom({ startTerm, targetTerm, creditsPerTerm, blockedSlot }: RoadmapInput): Settings {
+  return {
+    startTerm, targetTerm, credits: String(creditsPerTerm),
+    weekday: blockedSlot ? String(blockedSlot.weekday) : "",
+    start: blockedSlot?.start ?? defaultSettings.start,
+    end: blockedSlot?.end ?? defaultSettings.end,
+  };
+}
 
 function modelName(id: ModelId) {
   return referenceModels.find((model) => model.id === id)?.name;
@@ -81,6 +90,8 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
     initialResult ? { mode, goal: defaultGoal, records: [...exampleRecords], ...initialPlanningWindow } : null,
   );
   const [selectedId, setSelectedId] = useState(initialResult?.status === "found" ? initialResult.candidates[0].id : "");
+  // Whether the current preview comes from a sentence rather than from a course card.
+  const [asking, setAsking] = useState(false);
   const [detail, setDetail] = useState<TimelineCourse | null>(null);
   const detailDialog = useRef<HTMLDialogElement>(null);
   const candidate = result?.status === "found"
@@ -114,13 +125,7 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
         setResult(roadmap);
         setInputUsed(recent.input);
         setSelectedId(recent.candidateId);
-        const { startTerm, targetTerm, creditsPerTerm, blockedSlot } = recent.input;
-        setSettings({
-          startTerm, targetTerm, credits: String(creditsPerTerm),
-          weekday: blockedSlot ? String(blockedSlot.weekday) : "",
-          start: blockedSlot?.start ?? defaultSettings.start,
-          end: blockedSlot?.end ?? defaultSettings.end,
-        });
+        setSettings(settingsFrom(recent.input));
       } catch {
         if (!controller.signal.aborted) setError(saved
           ? "최근 로드맵을 불러오지 못했습니다. 다시 만드세요."
@@ -162,6 +167,7 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
       mode, goal, records, startTerm, targetTerm, creditsPerTerm: Number(credits), blockedSlot,
       excludedOfferingIds: action === "reset-cancellations" ? undefined : previous?.excludedOfferingIds,
       simulatedBlocks: action === "reset-schedule" ? undefined : previous?.simulatedBlocks,
+      skippedTerms: action === "reset-terms" ? undefined : previous?.skippedTerms,
       preserveOfferingIds: action?.startsWith("reset-") ? undefined : previous?.preserveOfferingIds,
       commitments: previous?.commitments,
     });
@@ -197,7 +203,7 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
     if (inputUsed) rememberRoadmap(inputUsed, id);
   }
 
-  function applySimulation(simulation: CancellationSimulation, candidateId: string) {
+  function applySimulation(simulation: PlanPreview, candidateId: string) {
     if (simulation.result.status !== "found" || dirty || pending) return;
     const validated = generateRoadmap(simulation.input, candidateId);
     if (validated.status !== "found" || !validated.candidates.some(({ id }) => id === candidateId)) {
@@ -206,6 +212,7 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
     }
     setResult(validated);
     setInputUsed(simulation.input);
+    setSettings(settingsFrom(simulation.input));
     setSelectedId(candidateId);
     rememberRoadmap(simulation.input, candidateId);
     document.getElementById("roadmap-result-title")?.focus();
@@ -299,10 +306,13 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
                 <Button onClick={() => changeGoal({ track: goal.track, stage: goal.stage })}>{modelName(goal.model)}만 보기 해제<Icon name="close" /></Button>
               </div>
             )}
-            {(inputUsed?.excludedOfferingIds?.length || inputUsed?.simulatedBlocks?.length) ? (
+            {(inputUsed?.excludedOfferingIds?.length || inputUsed?.simulatedBlocks?.length || inputUsed?.skippedTerms?.length) ? (
               <div className="plan-assumptions">
                 {inputUsed.excludedOfferingIds?.length ? (
-                  <Button type="submit" value="reset-cancellations">폐강 가정 {inputUsed.excludedOfferingIds.length}건 해제<Icon name="close" /></Button>
+                  <Button type="submit" value="reset-cancellations">과목 제외 {inputUsed.excludedOfferingIds.length}건 해제<Icon name="close" /></Button>
+                ) : null}
+                {inputUsed.skippedTerms?.length ? (
+                  <Button type="submit" value="reset-terms">{inputUsed.skippedTerms.map((id) => roadmapTerms[id]).join("·")} 수강 안 함 해제<Icon name="close" /></Button>
                 ) : null}
                 {inputUsed.simulatedBlocks?.length ? (
                   <Button type="submit" value="reset-schedule">시간 가정 {inputUsed.simulatedBlocks.length}건 해제<Icon name="close" /></Button>
@@ -316,6 +326,10 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
         {pending ? <p className="route-status" role="status">새 노선을 계산하는 중</p>
           : loading ? <p className="sr-only" role="status">수강 기록을 불러오는 중</p>
             : dirty && result && <Notice>조건이 변경되었습니다. 로드맵을 다시 만들면 반영됩니다.</Notice>}
+
+        {inputUsed && result && (candidate || result.status === "no_plan") && (
+          <RequestForm disabled={!settled || detour.pending} pending={asking && detour.pending} error={asking ? detour.error : ""} onAsk={(text) => { setAsking(true); void detour.ask(text); }} />
+        )}
 
         {candidate && result?.status === "found" ? <>
           {result.candidates.length > 1 && (
@@ -343,31 +357,12 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
                     return;
                   }
                   setError("");
+                  setAsking(false);
                   void detour.run(course, cause);
                 },
               }}
             />
           </div>
-          {detour.pending && <p className="route-status" role="status">우회로를 찾는 중</p>}
-          {detour.error && <Notice tone="danger" alert>{detour.error}</Notice>}
-          {settled && detour.simulation && (
-            <DetourPanel
-              simulation={detour.simulation}
-              options={detour.options}
-              selected={detour.selected}
-              onSelect={detour.select}
-              onApply={() => { if (detour.simulation && detour.selected) applySimulation(detour.simulation, detour.selected.id); }}
-              onClose={() => {
-                const tried = detour.simulation?.cancelled.id;
-                flushSync(detour.close);
-                document.getElementById(`try-${tried}`)?.focus();
-              }}
-              onReleaseLock={(offeringId) => {
-                flushSync(() => releaseLock(offeringId));
-                document.getElementById(`try-${offeringId}`)?.focus();
-              }}
-            />
-          )}
         </> : result ? <>
           <p className="plan-reason">
             {result.status === "already_satisfied" && "추가로 수강할 과목이 없습니다. 이수 신청은 학교 공지에서 확인하세요."}
@@ -387,6 +382,26 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
             </ul>
           )}
         </> : (pending || loading) && <TermBoardSkeleton count={termIds.indexOf(settings.targetTerm) - termIds.indexOf(settings.startTerm) + 1} />}
+        {detour.pending && <p className="route-status" role="status">{asking ? "문장을 해석하는 중" : "우회로를 찾는 중"}</p>}
+        {detour.error && !asking && <Notice tone="danger" alert>{detour.error}</Notice>}
+        {settled && detour.simulation && (
+          <DetourPanel
+            simulation={detour.simulation}
+            options={detour.options}
+            selected={detour.selected}
+            onSelect={detour.select}
+            onApply={() => { if (detour.simulation && detour.selected) applySimulation(detour.simulation, detour.selected.id); }}
+            onClose={() => {
+              const tried = detour.simulation && "cancelled" in detour.simulation ? `try-${detour.simulation.cancelled.id}` : "plan-request";
+              flushSync(detour.close);
+              document.getElementById(tried)?.focus();
+            }}
+            onReleaseLock={(offeringId) => {
+              flushSync(() => releaseLock(offeringId));
+              document.getElementById(`try-${offeringId}`)?.focus();
+            }}
+          />
+        )}
       </section>
       <dialog
         ref={detailDialog}

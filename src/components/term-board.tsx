@@ -10,8 +10,9 @@ export type RoadmapCandidate = Extract<RoadmapResult, { status: "found" }>["cand
 export type TimelineTerm = RoadmapCandidate["terms"][number];
 export type TimelineCourse = TimelineTerm["courses"][number];
 
-export type Detour = { plan: RoadmapCandidate; affected: TimelineCourse; cause: "cancelled" | "schedule" };
-export type WhatIf = { disabled: boolean; onTry: (course: TimelineCourse, cause: Detour["cause"]) => void };
+// A request may change the plan without a single course being the cause.
+export type Detour = { plan: RoadmapCandidate; affected?: TimelineCourse; cause: "cancelled" | "schedule" | "request" };
+export type WhatIf = { disabled: boolean; onTry: (course: TimelineCourse, cause: "cancelled" | "schedule") => void };
 
 export function courseTitle(id: TimelineCourse["courseId"]) {
   return courses[id].name;
@@ -32,19 +33,21 @@ export function TermBoard({ plan, records, detour, commitments = [], onSelect, w
   onSelect?: (course: TimelineCourse) => void;
   whatIf?: WhatIf;
 }) {
-  const position = (id: TermId) => plan.terms.findIndex((term) => term.id === id);
+  // The changed plan may cover other terms than the current one.
+  const shownTerms = termIds.filter((id) => plan.terms.some((term) => term.id === id) || detour?.plan.terms.some((term) => term.id === id));
+  const position = (id: TermId) => shownTerms.indexOf(id);
   const before = plan.terms.flatMap(({ courses }) => courses);
   const after = detour ? detour.plan.terms.flatMap(({ courses }) => courses) : before;
   const incoming = after.filter(({ id }) => !before.some((course) => course.id === id));
   const goal = position(detour ? detour.plan.completionTerm : plan.completionTerm);
-  const from = detour ? position(detour.affected.termId) : -1;
-  const to = incoming.reduce((farthest, { termId }) =>
+  const from = detour?.affected ? position(detour.affected.termId) : -1;
+  const to = from < 0 ? from : incoming.reduce((farthest, { termId }) =>
     Math.abs(position(termId) - from) > Math.abs(farthest - from) ? position(termId) : farthest, from);
   const [bypassStart, bypassEnd] = [Math.min(from, to), Math.max(from, to)];
   const taken = records?.filter(({ state }) => state !== "planned");
 
   return (
-    <ol className="route" data-detour={Boolean(detour)} style={{ "--columns": plan.terms.length + (taken ? 1 : 0) } as CSSProperties} aria-label="학기별 과목 배치">
+    <ol className="route" data-detour={Boolean(detour)} style={{ "--columns": shownTerms.length + (taken ? 1 : 0) } as CSSProperties} aria-label="학기별 과목 배치">
       {taken && (
         <li className="route-term route-term--now" data-segment="line">
           <span className="route-station" aria-hidden="true" />
@@ -56,7 +59,7 @@ export function TermBoard({ plan, records, detour, commitments = [], onSelect, w
           </ul>
         </li>
       )}
-      {plan.terms.map(({ id }, index) => {
+      {shownTerms.map((id, index) => {
         const kept = after.filter((course) => course.termId === id && before.some((prior) => prior.id === course.id));
         const removed = before.filter((course) => course.termId === id && !after.some((next) => next.id === course.id));
         const added = incoming.filter(({ termId }) => termId === id);
@@ -78,7 +81,7 @@ export function TermBoard({ plan, records, detour, commitments = [], onSelect, w
               {removed.map((course) => (
                 <li key={course.id} className="course-card course-card--removed">
                   <div className="course-main">
-                    <span className="course-tags"><Badge>{course.id === detour?.affected.id ? detour.cause === "schedule" ? "시간 겹침" : "폐강" : "제외"}</Badge></span>
+                    <span className="course-tags"><Badge>{course.id === detour?.affected?.id && detour.cause !== "request" ? detour.cause === "schedule" ? "시간 겹침" : "폐강" : "제외"}</Badge></span>
                     <strong>{courseTitle(course.courseId)}</strong>
                     <span>{courseTime(course)}</span>
                   </div>

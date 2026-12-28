@@ -1,9 +1,9 @@
 import { useEffect } from "react";
 import { courseTitle, type RoadmapCandidate } from "../../components/term-board";
 import { Button, Icon } from "../../components/workspace-ui";
-import type { CancellationSimulation } from "../../lib/offering-simulation";
 import { lockReasons } from "../../lib/plan-commitments";
 import { roadmapTerms, termIds } from "../../lib/roadmap-catalog";
+import type { PlanPreview } from "./use-detour";
 
 const blockedReasons = {
   missing_pbl: "중급형 1 필수 과목인 AI 스프린트 PBL의 다른 회차가 없습니다.",
@@ -15,7 +15,7 @@ const blockedReasons = {
 };
 
 export function DetourPanel({ simulation, options, selected, onSelect, onApply, onClose, onReleaseLock }: {
-  simulation: CancellationSimulation;
+  simulation: PlanPreview;
   options: RoadmapCandidate[];
   selected: RoadmapCandidate | null;
   onSelect: (id: string) => void;
@@ -23,23 +23,32 @@ export function DetourPanel({ simulation, options, selected, onSelect, onApply, 
   onClose: () => void;
   onReleaseLock: (offeringId: string) => void;
 }) {
-  const { baseline, result, unavailable } = simulation;
+  const { baseline, result } = simulation;
+  const request = "request" in simulation ? simulation.request : null;
+  const satisfied = result.status === "already_satisfied" || result.status === "covered_by_in_progress";
   useEffect(() => {
     // Keep the rerouted course in view above this sticky panel, mainly on phones.
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     document.querySelector(".route-map .course-card--detour")?.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
   }, [selected?.id]);
-  const courses = baseline.terms.flatMap(({ courses }) => courses);
+  const courses = baseline?.terms.flatMap(({ courses }) => courses) ?? [];
   return (
     <section className="detour" data-blocked={!selected} aria-label="우회 노선" aria-live="polite">
       <div className="detour-summary">
+        {request && (
+          <ul className="detour-conditions" aria-label="AI가 해석한 조건">
+            {request.conditions.map((condition) => <li key={condition}>{condition}</li>)}
+          </ul>
+        )}
         {selected ? <>
-          <h3>{completionChange(baseline, selected)}</h3>
-          <p>{changes(baseline, selected).join(" · ")}</p>
+          <h3>{baseline ? completionChange(baseline, selected) : `${roadmapTerms[selected.completionTerm]} 이수 예상`}</h3>
+          {baseline && <p>{baseline.id === selected.id ? "과목 변화 없음" : changes(baseline, selected).join(" · ")}</p>}
         </> : <>
-          <h3>{unavailable ? "시간 충돌" : "폐강"} 시 가능한 우회로 없음</h3>
+          <h3>{satisfied ? "이수 요건 충족" : request ? "이 조건에 맞는 계획 없음" : `${"unavailable" in simulation && simulation.unavailable ? "시간 충돌" : "폐강"} 시 가능한 우회로 없음`}</h3>
           {result.status === "no_plan" && <p>{blockedReasons[result.reason]}</p>}
         </>}
+        {request?.timesUnknown && <p>수업 시간이 확인된 과목이 없어 시간 조건은 아직 계획에 영향을 주지 않습니다.</p>}
+        {request?.unsupported && <p>문장의 다른 내용은 반영하지 못했습니다.</p>}
       </div>
       {options.length > 1 && (
         <div className="detour-options" role="group" aria-label="우회로 선택">
@@ -65,7 +74,7 @@ export function DetourPanel({ simulation, options, selected, onSelect, onApply, 
       )}
       <div className="detour-actions">
         <Button variant="ghost" onClick={onClose}>원래 계획으로</Button>
-        {selected && <Button className="button--detour" onClick={onApply}>이 노선으로 변경</Button>}
+        {selected && <Button className="button--detour" onClick={onApply}>{request && baseline?.id === selected.id ? "조건 추가" : "이 노선으로 변경"}</Button>}
       </div>
     </section>
   );

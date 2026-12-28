@@ -2,6 +2,7 @@ import { z } from "zod";
 import { describeReferenceModel, referenceModels } from "./completion-models";
 import { courses, sources, tracks } from "./curriculum";
 import { completionRule, type Diagnosis } from "./diagnosis";
+import { generateJson, geminiModels } from "./gemini";
 import { requiredCourseIds } from "./goal";
 
 type EvidenceId = "required" | "pbl" | "coursework" | "recent" | "application";
@@ -48,59 +49,38 @@ export function explainDiagnosis({ goal, current, projected }: Diagnosis) {
 
 export type DiagnosisExplanation = ReturnType<typeof explainDiagnosis> & { mode: "gemini" | "basic" };
 
-const providerResponse = z.object({
-  candidates: z.array(z.object({ finishReason: z.literal("STOP"), content: z.object({
-    parts: z.array(z.object({ text: z.string(), thought: z.boolean().optional() })),
-  }) })).min(1),
-});
+// The facts are already complete, so the user should not wait long for their order.
+const rankingTimeouts = [1500, 2000];
 const rankedEvidence = z.object({ supportingIds: z.array(z.string()).max(3) }).strict();
 const requests = new Map<string, { expires: number; response: Promise<DiagnosisExplanation> }>();
 
 export async function getDiagnosisExplanation(result: Diagnosis): Promise<DiagnosisExplanation> {
   const explanation = explainDiagnosis(result);
-  const key = process.env.GEMINI_API_KEY;
-  const model = process.env.GEMINI_MODEL;
-  if (!key || !model || !/^gemini-[\w.-]+$/.test(model)) return { ...explanation, mode: "basic" };
+  if (!geminiModels().length) return { ...explanation, mode: "basic" };
 
   const cacheKey = [result.goal.track, explanation.modelId, explanation.focus].join("/");
   const cached = requests.get(cacheKey);
   if (cached && cached.expires > Date.now()) return cached.response;
-  const response = rankEvidence(explanation, key, model);
+  const response = rankEvidence(explanation);
   requests.set(cacheKey, { expires: Date.now() + 60_000, response });
   return response;
 }
 
-async function rankEvidence(explanation: ReturnType<typeof explainDiagnosis>, key: string, model: string): Promise<DiagnosisExplanation> {
+async function rankEvidence(explanation: ReturnType<typeof explainDiagnosis>): Promise<DiagnosisExplanation> {
   const { modelId, focus, facts } = explanation;
   const supporting = facts.filter(({ id }) => id !== focus);
   try {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      signal: AbortSignal.timeout(4500),
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: JSON.stringify({
-          instruction: "Order all supporting fact IDs by usefulness for explaining the focus. Reply with only the IDs under supportingIds.",
-          academicYear: completionRule.academicYear,
-          model: modelId,
-          focus: facts[0].detail,
-          supportingFacts: supporting.map(({ id, detail }) => ({ id, detail })),
-        }) }] }],
-        generationConfig: {
-          responseMimeType: "application/json",
-          maxOutputTokens: 256,
-          responseSchema: {
-            type: "OBJECT",
-            required: ["supportingIds"],
-            properties: { supportingIds: { type: "ARRAY", items: { type: "STRING", enum: supporting.map(({ id }) => id) } } },
-          },
-        },
-      }),
-    });
-    if (!response.ok) throw new Error("Provider request failed");
-    const { candidates } = providerResponse.parse(await response.json());
-    const content = candidates[0].content.parts.filter(({ thought }) => !thought).map(({ text }) => text).join("");
-    const { supportingIds } = rankedEvidence.parse(JSON.parse(content));
+    const { supportingIds } = rankedEvidence.parse(await generateJson(JSON.stringify({
+      instruction: "Order all supporting fact IDs by usefulness for explaining the focus. Reply with only the IDs under supportingIds.",
+      academicYear: completionRule.academicYear,
+      model: modelId,
+      focus: facts[0].detail,
+      supportingFacts: supporting.map(({ id, detail }) => ({ id, detail })),
+    }), {
+      type: "OBJECT",
+      required: ["supportingIds"],
+      properties: { supportingIds: { type: "ARRAY", items: { type: "STRING", enum: supporting.map(({ id }) => id) } } },
+    }, rankingTimeouts));
     if (new Set(supportingIds).size !== supporting.length || supportingIds.length !== supporting.length ||
       supporting.some(({ id }) => !supportingIds.includes(id))) throw new Error("Invalid evidence selection");
     const ordered = [...supporting].sort((left, right) => supportingIds.indexOf(left.id) - supportingIds.indexOf(right.id));

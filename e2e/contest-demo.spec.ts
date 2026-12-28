@@ -1,12 +1,19 @@
 import { expect, test } from "@playwright/test";
 
 test("심사자 예시 진단에서 신청 잠금과 일정 충돌 대안을 거쳐 새 계획을 선택한다", async ({ page }) => {
+  await page.route("**/api/explain", (route) => route.fulfill({ json: {
+    mode: "gemini", summary: [{ text: "예정한 과목까지 마치면 요건을 충족할 것으로 예상합니다.", factIds: ["coursework"] }],
+  } }));
   await page.goto("/");
   await page.getByRole("link", { name: "예시로 시작" }).click();
   await expect(page.getByRole("heading", { name: "이수까지 1과목" })).toBeVisible();
   await expect(page.getByText(/충족 예상/)).toBeVisible();
-  await page.getByRole("button", { name: "판정 근거 보기" }).click();
+  await page.getByRole("button", { name: "AI로 결과 설명" }).click();
   const evidence = page.getByRole("region", { name: "판정 근거" });
+  await expect(evidence.getByRole("heading", { name: "AI 설명" })).toBeFocused();
+  await expect(evidence.getByText("예정한 과목까지 마치면 요건을 충족할 것으로 예상합니다.")).toBeVisible();
+  await evidence.getByRole("link", { name: /^근거 \d 인정 과목 수$/ }).click();
+  await expect(evidence.getByRole("listitem").filter({ hasText: "인정 과목 수" })).toBeInViewport();
   await expect(evidence.getByRole("link", { name: /2026학년도 트랙 이수 신청 안내/ }).first()).toBeVisible();
 
   await page.getByRole("link", { name: "로드맵 만들기" }).click();

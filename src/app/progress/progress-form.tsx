@@ -117,6 +117,20 @@ export function ProgressForm({ mode, requestedGoal, initialRecords }: {
 
       <RouteChoices goal={goal} records={records} onChange={changeGoal} />
 
+      <section className="requirements" aria-labelledby="requirements-title">
+        <h2 id="requirements-title" className="section-title">이수 요건</h2>
+        <ul className="checks">
+          {current.best.checks.map(({ id, label, met, value }) => (
+            <li key={id} data-met={met}>
+              <span className="check-mark" aria-hidden="true">{met && <Icon name="check" />}</span>
+              <span>{label}</span>
+              <strong className="numbers">{value}<span className="sr-only">{met ? " 충족" : " 미충족"}</span></strong>
+            </li>
+          ))}
+        </ul>
+        <EvidencePanel key={JSON.stringify([goal, records])} input={{ mode, goal, records }} />
+      </section>
+
       <section className="courses" aria-labelledby="records-title">
         <div className="courses-head">
           <h2 id="records-title" className="section-title">수강 과목</h2>
@@ -150,20 +164,6 @@ export function ProgressForm({ mode, requestedGoal, initialRecords }: {
             </ul>
           </div>
         ))}
-      </section>
-
-      <section className="requirements" aria-labelledby="requirements-title">
-        <h2 id="requirements-title" className="section-title">이수 요건</h2>
-        <ul className="checks">
-          {current.best.checks.map(({ id, label, met, value }) => (
-            <li key={id} data-met={met}>
-              <span className="check-mark" aria-hidden="true">{met && <Icon name="check" />}</span>
-              <span>{label}</span>
-              <strong className="numbers">{value}<span className="sr-only">{met ? " 충족" : " 미충족"}</span></strong>
-            </li>
-          ))}
-        </ul>
-        <EvidencePanel key={JSON.stringify([goal, records])} input={{ mode, goal, records }} />
       </section>
     </div>
   );

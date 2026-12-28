@@ -122,6 +122,19 @@ button.course-main:hover strong { text-decoration: underline; text-underline-off
 .evidence .notice { margin-top: 12px; }
 .evidence-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .evidence-head h3 { font-weight: 600; }
+.evidence > .button + p { margin-top: 8px; }
+.evidence > h3 { margin-top: 28px; font-weight: 600; }
+.ai-summary { max-width: 760px; padding: 20px 24px; border-radius: var(--radius-l); background: var(--ground); }
+.ai-summary .badge { background: var(--paper); }
+.ai-summary [aria-live] { margin-bottom: 12px; font-size: 1.125rem; line-height: 1.7; }
+.ai-summary .skeleton-line { width: 100%; margin: 8px 0; }
+.ai-summary .skeleton-line:last-child { width: 60%; }
+.cite { display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin-left: 4px; border-radius: 6px; color: var(--action); background: var(--action-soft); font-size: var(--text-s); font-weight: 500; line-height: 1; vertical-align: 2px; }
+.evidence-list { counter-reset: evidence; max-width: 760px; margin-top: 4px; padding: 0; list-style: none; }
+.evidence-list li { position: relative; padding: 14px 0 14px 36px; border-bottom: 1px solid var(--rule); counter-increment: evidence; scroll-margin: 100px; }
+.evidence-list li::before { content: counter(evidence); position: absolute; left: 0; top: 15px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; color: var(--action); background: var(--action-soft); font-size: var(--text-s); font-weight: 500; }
+.evidence-list li:target::before { color: #fff; background: var(--action); }
+.evidence-list strong { font-weight: 600; }
 .evidence .text-link { display: block; }
 .requirements { margin-top: 64px; }
 .courses { margin-top: 56px; }

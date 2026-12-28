@@ -29,6 +29,8 @@ test("AI 스프린트 PBL 없이 융합 AI 중급형을 채우고 목표를 다�
 });
 
 test("클라우드 AI에서 이수한 딥러닝 PBL로 중급형 2를 채운다", async ({ page }) => {
+  // The evidence must not depend on the model.
+  await page.route("**/api/explain", (route) => route.fulfill({ json: { mode: "basic", summary: [] } }));
   await page.goto("/progress");
   const routes = page.getByRole("group", { name: "이수 모델 선택" });
   await expect(routes.getByRole("button")).toHaveCount(1);
@@ -37,7 +39,9 @@ test("클라우드 AI에서 이수한 딥러닝 PBL로 중급형 2를 채운다"
   await page.getByRole("group", { name: "NVIDIA 딥러닝 PBL 상태" }).getByRole("radio", { name: "완료" }).check();
   await expect(page.getByRole("heading", { name: "이수 요건 충족" })).toBeVisible();
   await expect(routes.getByRole("button", { name: /중급형 2 · 충족/ })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "판정 근거 보기" }).click();
+  await page.getByRole("button", { name: "AI로 결과 설명" }).click();
+  await expect(page.getByText("AI 설명을 받지 못했습니다.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "다시 시도" })).toBeVisible();
   await expect(page.getByRole("link", { name: /부트캠프 트랙 이수 가이드/ }).first()).toBeVisible();
 });
 

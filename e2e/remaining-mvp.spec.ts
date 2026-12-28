@@ -29,7 +29,7 @@ test("모바일에서 과거 모집을 비교하고 클라우드 AI 진단의 �
   await expect(page).toHaveURL(/\/programs\/ai-sprint-pbl$/);
   await expect(page.getByText("개설과 신청 자격 확인 필요")).toBeVisible();
   await page.getByRole("link", { name: "클라우드 AI 중급형 진단하기" }).click();
-  await page.getByRole("button", { name: "판정 근거 보기" }).click();
+  await page.getByRole("button", { name: "AI로 결과 설명" }).click();
   await expect(page.getByRole("heading", { name: "판정 근거" })).toBeVisible();
   await expect(page.getByRole("link", { name: /2026학년도 트랙 이수 신청 안내/ }).first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);

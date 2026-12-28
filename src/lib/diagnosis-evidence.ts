@@ -1,8 +1,6 @@
-import { z } from "zod";
 import { describeReferenceModel, referenceModels } from "./completion-models";
 import { courses, sources, tracks } from "./curriculum";
-import { completionRule, type Diagnosis } from "./diagnosis";
-import { generateJson, geminiModels } from "./gemini";
+import type { Diagnosis } from "./diagnosis";
 import { requiredCourseIds } from "./goal";
 
 type EvidenceId = "required" | "pbl" | "coursework" | "recent" | "application";
@@ -47,45 +45,4 @@ export function explainDiagnosis({ goal, current, projected }: Diagnosis) {
   return { modelId: model.id, focus, facts };
 }
 
-export type DiagnosisExplanation = ReturnType<typeof explainDiagnosis> & { mode: "gemini" | "basic" };
-
-// The facts are already complete, so the user should not wait long for their order.
-const rankingTimeouts = [1500, 2000];
-const rankedEvidence = z.object({ supportingIds: z.array(z.string()).max(3) }).strict();
-const requests = new Map<string, { expires: number; response: Promise<DiagnosisExplanation> }>();
-
-export async function getDiagnosisExplanation(result: Diagnosis): Promise<DiagnosisExplanation> {
-  const explanation = explainDiagnosis(result);
-  if (!geminiModels().length) return { ...explanation, mode: "basic" };
-
-  const cacheKey = [result.goal.track, explanation.modelId, explanation.focus].join("/");
-  const cached = requests.get(cacheKey);
-  if (cached && cached.expires > Date.now()) return cached.response;
-  const response = rankEvidence(explanation);
-  requests.set(cacheKey, { expires: Date.now() + 60_000, response });
-  return response;
-}
-
-async function rankEvidence(explanation: ReturnType<typeof explainDiagnosis>): Promise<DiagnosisExplanation> {
-  const { modelId, focus, facts } = explanation;
-  const supporting = facts.filter(({ id }) => id !== focus);
-  try {
-    const { supportingIds } = rankedEvidence.parse(await generateJson(JSON.stringify({
-      instruction: "Order all supporting fact IDs by usefulness for explaining the focus. Reply with only the IDs under supportingIds.",
-      academicYear: completionRule.academicYear,
-      model: modelId,
-      focus: facts[0].detail,
-      supportingFacts: supporting.map(({ id, detail }) => ({ id, detail })),
-    }), {
-      type: "OBJECT",
-      required: ["supportingIds"],
-      properties: { supportingIds: { type: "ARRAY", items: { type: "STRING", enum: supporting.map(({ id }) => id) } } },
-    }, rankingTimeouts));
-    if (new Set(supportingIds).size !== supporting.length || supportingIds.length !== supporting.length ||
-      supporting.some(({ id }) => !supportingIds.includes(id))) throw new Error("Invalid evidence selection");
-    const ordered = [...supporting].sort((left, right) => supportingIds.indexOf(left.id) - supportingIds.indexOf(right.id));
-    return { modelId, focus, facts: [facts[0], ...ordered], mode: "gemini" };
-  } catch {
-    return { ...explanation, mode: "basic" };
-  }
-}
+export type DiagnosisEvidence = ReturnType<typeof explainDiagnosis>;

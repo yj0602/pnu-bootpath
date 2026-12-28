@@ -5,6 +5,8 @@ import { flushSync } from "react-dom";
 import { courseTime, courseTitle, TermBoard, TermBoardSkeleton, type TimelineCourse } from "../../components/term-board";
 import { Badge, Button, Icon, Notice, Segmented } from "../../components/workspace-ui";
 import { GoalPicker } from "../../components/goal-picker";
+import { ReportButton } from "../../components/report";
+import { Term } from "../../components/term";
 import { referenceModels, type ModelId } from "../../lib/completion-models";
 import { trackStyle } from "../../lib/curriculum";
 import { exampleRecords, type CourseRecord } from "../../lib/diagnosis";
@@ -250,7 +252,7 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
     <div className="line-color" style={trackStyle(goal.track)}>
       <fieldset disabled={pending || loading || !records}>
         <legend className="sr-only">목표</legend>
-        <GoalPicker goal={goal} onChange={changeGoal} />
+        <GoalPicker goal={goal} records={records ?? []} onChange={changeGoal} />
       </fieldset>
       <section aria-label="추천 수강 계획" aria-busy={pending || loading}>
         <div className="plan-headline">
@@ -261,7 +263,8 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
                   : result?.status === "no_plan" ? "조건에 맞는 계획 없음"
                     : loading ? "기록을 불러오는 중" : "학기와 학점 조건"}
           </h2>
-          {candidate && <p>{modelName(candidate.modelId)} · 추가 {candidate.additionalCredits}학점 <Badge>{mode === "demo" ? "예시 시간표" : "개설 확인 전"}</Badge></p>}
+          {candidate && <p><span><Term id="model">{modelName(candidate.modelId)}</Term> · 추가 {candidate.additionalCredits}학점</span> <Badge>{mode === "demo" ? "예시 시간표" : "개설 확인 전"}</Badge>
+            {inputUsed && <ReportButton disabled={!settled} example={mode === "demo"} goal={inputUsed.goal} records={inputUsed.records} plan={candidate} />}</p>}
         </div>
 
         <form onSubmit={submit} className="plan-form">

@@ -3,6 +3,7 @@
 import { useRef, type ReactNode } from "react";
 import { sources } from "../lib/curriculum";
 import { completionRule } from "../lib/diagnosis";
+import { glossary } from "../lib/glossary";
 import { Button, Icon } from "./workspace-ui";
 
 // Rules, assumptions, and sources live here so that each screen can stay short.
@@ -32,6 +33,8 @@ export function BasisDialog({ children }: { children?: ReactNode }) {
             <div><dt>이수 승인</dt><dd>입력한 기록으로 계산한 결과이며 공식 승인이 아닙니다.</dd></div>
           </dl>
           {children}
+          <h3>용어</h3>
+          <dl className="facts">{Object.values(glossary).map(({ name, text }) => <div key={name}><dt>{name}</dt><dd>{text}</dd></div>)}</dl>
           <h3>공식 자료</h3>
           <ul>{Object.values(sources).map(({ title, detail, url }) => (
             <li key={url}><a className="text-link" href={url} target="_blank" rel="noreferrer">{title} ↗</a><small>{detail}</small></li>

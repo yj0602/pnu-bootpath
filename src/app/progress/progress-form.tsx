@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { GoalPicker } from "../../components/goal-picker";
 import { CompletionTitle, JourneyLine } from "../../components/journey-line";
+import { ReportButton } from "../../components/report";
+import { Term } from "../../components/term";
 import { Badge, ButtonLink, Icon, Notice, Segmented, SkeletonRows } from "../../components/workspace-ui";
 import { groupIds, groups } from "../../lib/completion-models";
 import { courses, trackCourseIds, trackStyle, tracks, type CourseId } from "../../lib/curriculum";
@@ -22,6 +24,14 @@ const stateOptions = [
   { value: "in_progress", label: "듣는 중" },
   { value: "completed", label: "완료" },
 ] as const satisfies readonly { value: CourseRecord["state"] | "none"; label: string }[];
+
+// The course type in a requirement opens its definition.
+function CheckLabel({ id, label }: { id: string; label: string }) {
+  if (id === "pbl") return <Term id="pbl">{label}</Term>;
+  const group = groupIds.find((groupId) => groupId === id);
+  if (!group) return label;
+  return <><Term id={group.endsWith("Intensive") ? "intensive" : "course"}>{groups[group]}</Term>{label.slice(groups[group].length)}</>;
+}
 
 export function ProgressForm({ mode, requestedGoal, initialRecords }: {
   mode: DiagnosisInput["mode"];
@@ -98,19 +108,22 @@ export function ProgressForm({ mode, requestedGoal, initialRecords }: {
 
   return (
     <div className="line-color" style={trackStyle(goal.track)}>
-      <GoalPicker goal={goal} onChange={changeGoal} />
+      <GoalPicker goal={goal} records={records} onChange={changeGoal} />
       <section aria-label="진단 결과">
         <div className="progress-headline" aria-live="polite">
           <div>
             <h2 className="headline"><CompletionTitle goal={goal} records={records} /></h2>
             <p className="hero-lead">{completionHint(goal, records)}</p>
           </div>
+          <div className="progress-actions">
+          <ReportButton example={mode === "demo"} goal={goal} records={records} />
           {!current.satisfied && <ButtonLink
             variant="primary"
             className="button--large"
             href={mode === "demo" ? "/roadmap?mode=demo&source=diagnosis" : "/roadmap?source=diagnosis"}
             onClick={() => saveRoadmapDraft(mode, goal, records)}
           >로드맵 만들기 <Icon name="arrow" /></ButtonLink>}
+          </div>
         </div>
         <div className="progress-line"><JourneyLine goal={goal} records={records} /></div>
       </section>
@@ -123,7 +136,7 @@ export function ProgressForm({ mode, requestedGoal, initialRecords }: {
           {current.best.checks.map(({ id, label, met, value }) => (
             <li key={id} data-met={met}>
               <span className="check-mark" aria-hidden="true">{met && <Icon name="check" />}</span>
-              <span>{label}</span>
+              <span><CheckLabel id={id} label={label} /></span>
               <strong className="numbers">{value}<span className="sr-only">{met ? " 충족" : " 미충족"}</span></strong>
             </li>
           ))}

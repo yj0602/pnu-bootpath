@@ -2,6 +2,7 @@ import { referenceModels, summarizeModel } from "../../lib/completion-models";
 import { evaluateGoal, type CourseRecord } from "../../lib/diagnosis";
 import { courses } from "../../lib/curriculum";
 import { requiredCourseIds, type Goal } from "../../lib/goal";
+import { Term } from "../../components/term";
 import { Button } from "../../components/workspace-ui";
 
 // Every way to complete the stage. Picking one limits the diagnosis and the roadmap to it.
@@ -20,7 +21,7 @@ export function RouteChoices({ goal, records, onChange }: {
   if (routes.length === 1) return null;
   return (
     <section className="routes-section" aria-labelledby="routes-title">
-      <h2 id="routes-title" className="section-title">이수 모델</h2>
+      <h2 id="routes-title" className="section-title"><Term id="model" /></h2>
       <div className="route-options" role="group" aria-label="이수 모델 선택">
         {shown.map((route) => {
           const model = referenceModels.find(({ id }) => id === route.modelId) ?? referenceModels[0];

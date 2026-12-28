@@ -63,7 +63,8 @@ test("생성형 AI 고급형의 이수 모델을 비교하고 고른 모델로 �
   await page.getByRole("link", { name: "로드맵 만들기" }).click();
   await page.getByLabel("학기당 추가 학점 한도").fill("12");
   await page.getByRole("button", { name: "로드맵 만들기", exact: true }).click();
-  await expect(page.getByText(/^고급형 5 · 추가 21학점/)).toBeVisible();
+  await expect(page.getByText(/추가 21학점/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "고급형 5", exact: true })).toBeVisible();
   await expect(page.getByRole("list", { name: "학기별 과목 배치" }).getByText("생성형 AI PBL")).toHaveCount(0);
 });
 

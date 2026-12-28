@@ -1,7 +1,7 @@
-import { groups, referenceModels, type Group, type ModelId } from "./completion-models";
-import { courses, type CourseId, type TermId } from "./curriculum";
+import { groups, referenceModels, type Group, type ModelId, type Stage } from "./completion-models";
+import { courses, trackIds, type CourseId, type TermId } from "./curriculum";
 import { evaluateGoal, planningYear, type CourseRecord } from "./diagnosis";
-import type { Goal } from "./goal";
+import { trackStages, type Goal } from "./goal";
 
 type Plan = { modelId: ModelId; courses: readonly { id: string; courseId: CourseId; termId: TermId }[] };
 
@@ -17,6 +17,17 @@ function completedOnly(records: readonly CourseRecord[]) {
 export function remainingCount(goal: Goal, records: readonly CourseRecord[]): number | null {
   const { best } = evaluateGoal(goal, completedOnly(records), records);
   return best.feasible ? best.remaining : null;
+}
+
+// Courses left for every track and stage, with the nearest track of the chosen stage first.
+// A stage is missing when the track does not offer it.
+export function compareTracks(records: readonly CourseRecord[], sortBy: Stage) {
+  const rows = trackIds.map((track) => ({
+    track,
+    remaining: Object.fromEntries(trackStages(track).map((stage) => [stage, remainingCount({ track, stage }, records)])) as Partial<Record<Stage, number | null>>,
+  }));
+  const distance = (row: (typeof rows)[number]) => row.remaining[sortBy] ?? Number.MAX_SAFE_INTEGER;
+  return rows.sort((left, right) => distance(left) - distance(right));
 }
 
 // Stops on the way to completion: recorded courses that count, then the plan or the open slots.

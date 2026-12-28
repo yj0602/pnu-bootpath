@@ -211,3 +211,57 @@ button.course-main:hover strong { text-decoration: underline; text-underline-off
   .program-list a { grid-template-columns: minmax(0, 1fr); padding: 22px 0; }
   .facts > div { grid-template-columns: 80px minmax(0, 1fr); }
 }
+
+/* 트랙 비교 */
+.compare { width: 100%; border-collapse: collapse; }
+.compare thead th { padding: 0 4px 8px; color: var(--ink-3); font-size: var(--text-s); font-weight: 500; }
+.compare thead th:first-child { text-align: left; }
+.compare tbody tr { border-top: 1px solid var(--rule); }
+.compare tbody th { display: flex; align-items: center; padding: 10px 8px 10px 0; font-weight: 600; line-height: 1.35; text-align: left; }
+.compare tbody small { display: block; color: var(--ink-3); font-size: .8125rem; font-weight: 400; }
+.compare td { width: 88px; padding: 4px; text-align: center; }
+.compare td button { width: 100%; min-height: 44px; border-radius: var(--radius-m); background: var(--ground); font-weight: 500; white-space: nowrap; cursor: pointer; }
+.compare td button:hover { box-shadow: inset 0 0 0 1.5px var(--ink-3); }
+.compare td button[data-met=true] { color: #fff; background: var(--line); }
+.compare td button[aria-pressed=true] { box-shadow: inset 0 0 0 3px var(--ink); }
+
+/* 상담용 요약 — 화면에서 본 그대로 A4 한 장에 인쇄한다. */
+.progress-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.progress-actions .button { min-height: 56px; }
+.report { width: min(760px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); }
+.report .sheet-body { gap: 24px; }
+.report-actions { display: flex; justify-content: space-between; }
+.report h2 { font-size: var(--text-xl); font-weight: 600; letter-spacing: -.03em; }
+.report-status strong { margin-right: 6px; }
+.report-status em { font-style: normal; }
+.report h3 { padding-bottom: 6px; border-bottom: 2px solid var(--ink); }
+.report table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.report tr { border-bottom: 1px solid var(--rule); }
+.report th, .report td { padding: 7px 12px 7px 0; text-align: left; vertical-align: top; }
+.report th { width: 48%; font-weight: 500; }
+.report section > p { padding-top: 7px; }
+.report-topics { margin-top: 8px; padding-left: 20px; list-style: disc; }
+.sheet-body ul.report-topics { gap: 2px; }
+.report-memo { height: 96px; margin-top: 14px; padding: 8px 12px; border: 1px solid var(--track); border-radius: var(--radius-s); color: var(--ink-3); font-size: var(--text-s); }
+
+@media (max-width: 767px) {
+  .compare tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .compare thead { position: sticky; z-index: 1; top: 0; background: var(--paper); }
+  .compare thead th { padding-top: 8px; }
+  .compare thead th:first-child { display: none; }
+  .compare tbody tr { padding: 10px 0; }
+  .compare tbody th { grid-column: 1 / -1; padding: 0 0 6px; }
+  .compare td { display: grid; place-items: center; width: auto; padding: 0 3px; }
+  .progress-actions { width: 100%; }
+}
+
+@page { size: A4; margin: 14mm; }
+@media print {
+  body:has(.report[open]) > :not(.report) { display: none !important; }
+  .report[open] { position: absolute; inset: 0 auto auto 0; width: 100%; max-width: none; max-height: none; margin: 0; border-radius: 0; box-shadow: none; overflow: visible; animation: none; }
+  .report .sheet-body { gap: 16px; padding: 0; font-size: 10.5pt; }
+  .report::backdrop { display: none; }
+  .report-actions { display: none; }
+  .report tr, .report section { break-inside: avoid; }
+  .report th, .report td { padding-block: 5px; }
+}

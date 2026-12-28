@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { POST } from "../app/api/plan/route";
 import { trackCourseIds, trackIds } from "./curriculum";
 import { evaluateGoal, exampleRecords, type CourseRecord } from "./diagnosis";
-import { defaultGoal, trackModels, trackStages, type Goal } from "./goal";
+import { defaultGoal, trackStages, type Goal } from "./goal";
 import { generateRoadmap, type RoadmapInput } from "./roadmap";
 
 const example: RoadmapInput = {
@@ -109,7 +109,7 @@ describe("학기별 로드맵", () => {
 
 describe("모든 트랙의 로드맵", () => {
   const goals = trackIds.flatMap((track) => trackStages(track).flatMap((stage) =>
-    trackModels(track, stage).map(({ id }): [string, Goal] => [`${track} ${id}`, { track, stage, model: id }])));
+    evaluateGoal({ track, stage }, []).routes.filter(({ closed }) => !closed).map(({ modelId: id }): [string, Goal] => [`${track} ${id}`, { track, stage, model: id }])));
 
   it.each(["manual", "demo"] as const)("%s 모드에서 모든 트랙과 모델의 유효한 계획을 만든다", (mode) => {
     for (const [name, goal] of goals) {
@@ -146,6 +146,18 @@ describe("모든 트랙의 로드맵", () => {
     expect(result).toHaveProperty("candidates.0.id", "nvidia-deep-learning-pbl-summer");
     expect(generateRoadmap({ ...example, mode: "manual", goal, records: [], targetTerm: "spring" }))
       .toMatchObject({ status: "no_plan", reason: "insufficient_candidates" });
+  });
+
+  it("개설되지 않는 중급 몰입형은 새로 계획하지 않고, 이수한 기록만 이어 쓴다", () => {
+    const goal: Goal = { track: "cloud-ai", stage: "advanced", model: "advanced-1" };
+    const input = { mode: "manual", goal, startTerm: "spring", targetTerm: "winter", creditsPerTerm: 12 } as const;
+    expect(generateRoadmap({ ...input, records: [] })).toMatchObject({ status: "no_plan", reason: "insufficient_candidates" });
+    const result = generateRoadmap({ ...input, records: [{ courseId: "nvidia-deep-learning-pbl", state: "completed", academicYear: 2026 }] });
+    if (result.status !== "found") throw new Error("로드맵이 필요합니다.");
+    const planned = result.candidates[0].terms.flatMap(({ courses }) => courses.map(({ courseId }) => courseId));
+    expect(planned).toHaveLength(2);
+    expect(planned).toContain("cloud-ai-pbl");
+    expect(planned).not.toContain("nvidia-deep-learning-pbl");
   });
 
   it("목표 트랙에 없는 과목의 잠금은 유지할 수 없다고 응답한다", () => {

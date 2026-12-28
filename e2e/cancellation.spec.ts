@@ -21,7 +21,7 @@ test("미개설 대안을 비교하고 적용하거나 해제할 수 있다", as
   const active = page.locator(".route-map");
   await expect(active.getByText("컴퓨터네트워크")).toBeVisible();
   await page.getByRole("button", { name: /^폐강되면/ }).click();
-  await expect(page.getByRole("heading", { name: "1학기 이수는 그대로예요" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "1학기 이수 유지" })).toBeVisible();
   await expect(active.getByText("대체 과목")).toBeVisible();
   await expect(active.getByText("머신러닝")).toBeVisible();
   await expect(active.getByText("컴퓨터네트워크")).toBeVisible();

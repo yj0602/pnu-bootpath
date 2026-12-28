@@ -85,8 +85,8 @@ export function HomeWorkspace({ example }: {
           <span className="sr-only" role="status">내 기록을 불러오는 중</span>
           <span className="skeleton-line skeleton-line--head" aria-hidden="true" />
         </> : isNew ? <>
-          <h1>이수까지 몇 정거장 남았을까요?</h1>
-          <p className="hero-lead">들은 과목만 고르면 남은 과목과 학기 계획을 찾아드려요.</p>
+          <h1>부트캠프 이수 진단과 학기 계획</h1>
+          <p className="hero-lead">이수한 과목을 고르면 남은 과목과 2027년 학기별 계획을 계산합니다.</p>
           <div className="hero-actions">
             <ButtonLink variant="primary" className="button--large" href="/progress">내 기록으로 시작</ButtonLink>
             <ButtonLink className="button--large" href="/progress?mode=demo">예시로 시작</ButtonLink>
@@ -102,9 +102,9 @@ export function HomeWorkspace({ example }: {
               : <ButtonLink variant="primary" className="button--large" href="/roadmap">{plan ? "로드맵 열기" : "학기 계획 세우기"}</ButtonLink>}
             <ButtonLink className="button--large" href="/progress">기록 고치기</ButtonLink>
           </div>
-        </> : <h1>기록을 불러오지 못했어요</h1>}
+        </> : <h1>기록을 불러오지 못했습니다</h1>}
         {error && <Notice tone="danger" alert>
-          {error === "records" ? "브라우저 저장소를 확인해 주세요." : "최근 로드맵을 불러오지 못했어요."}
+          {error === "records" ? "브라우저 저장소를 확인하세요." : "최근 로드맵을 불러오지 못했습니다."}
           <Button variant="ghost" onClick={retry}>다시 시도</Button>
         </Notice>}
       </section>
@@ -117,7 +117,7 @@ export function HomeWorkspace({ example }: {
       {isNew && example?.detour && (
         <section className="home-section" aria-labelledby="home-detour">
           <div className="home-section-head">
-            <h2 id="home-detour" className="headline">수업이 겹쳐도<br />우회로를 찾아요</h2>
+            <h2 id="home-detour" className="headline">시간이 겹칠 때의 대체 계획</h2>
             <ButtonLink href="/roadmap?mode=demo">직접 해보기 <Icon name="arrow" /></ButtonLink>
           </div>
           <p className="tagged"><Badge>예시 시간표</Badge></p>

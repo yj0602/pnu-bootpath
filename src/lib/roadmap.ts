@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { groupIds, type Model, type ModelId } from "./completion-models";
-import { trackCourseIds } from "./curriculum";
+import { isClosedGroup, trackCourseIds } from "./curriculum";
 import { completesModel, completionRule, diagnosisInputSchema, evaluateGoal } from "./diagnosis";
 import { goalModels } from "./goal";
 import { commitmentSchema, lockReasons } from "./plan-commitments";
@@ -40,7 +40,7 @@ export const roadmapInputSchema = diagnosisInputSchema.extend({
   const commitmentIds = commitments.map(({ offeringId }) => offeringId);
   return new Set(commitmentIds).size === commitmentIds.length &&
     [...excludedOfferingIds, ...preserveOfferingIds, ...commitmentIds].every((id) => catalog.some((offering) => offering.id === id));
-}, { message: "현재 모드의 개설 후보를 선택해 주세요." });
+}, { message: "현재 모드의 개설 후보를 선택해야 합니다." });
 
 export type RoadmapInput = z.infer<typeof roadmapInputSchema>;
 
@@ -103,7 +103,7 @@ export function generateRoadmap(input: RoadmapInput, includeCandidateId?: string
 
   const catalog = mode === "demo" ? exampleOfferings : manualOfferings;
   const existingIds = new Set(baseline.map(({ courseId }) => courseId));
-  const trackIds = new Set(groupIds.flatMap((group) => trackCourseIds(goal.track, group)));
+  const trackIds = new Set(groupIds.filter((group) => !isClosedGroup(goal.track, group)).flatMap((group) => trackCourseIds(goal.track, group)));
   const eligible = catalog.filter(({ id, courseId, termId }) => trackIds.has(courseId) &&
     periods.includes(termId) && !existingIds.has(courseId) && !excludedOfferingIds.includes(id));
   const lockedOfferings = locked.flatMap(({ offeringId }) => eligible.find(({ id }) => id === offeringId) ?? []);
@@ -209,7 +209,7 @@ export function generateRoadmap(input: RoadmapInput, includeCandidateId?: string
   if (locked.length && generateRoadmap({ ...input, commitments: [] }).status !== "no_plan") {
     return { ...context, status: "no_plan", reason: "locked_conflict", conflicts: locked } as const;
   }
-  const missingPbl = models.every(({ pbl }) => pbl === "aiSprint") && !existingIds.has("ai-sprint-pbl") &&
+  const missingPbl = assumedBaseline.routes.every(({ closed, modelId }) => closed || modelId === "intermediate-1") && !existingIds.has("ai-sprint-pbl") &&
     !eligible.some(({ courseId }) => courseId === "ai-sprint-pbl");
   const reason = missingPbl ? "missing_pbl"
     : !hasCourseworkPath ? "insufficient_candidates"

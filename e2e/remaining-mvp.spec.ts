@@ -5,7 +5,7 @@ test("시간 충돌 대안을 선택하고 원래 계획과 비교한 뒤 적용
   const route = page.locator(".route-map");
   await page.getByRole("button", { name: /^시간이 겹치면/ }).click();
   const preview = page.getByRole("region", { name: "우회 노선" });
-  await expect(preview.getByRole("heading", { name: "이수 예상이 1학기에서 2학기로 늦어져요" })).toBeVisible();
+  await expect(preview.getByRole("heading", { name: "이수 예상 1학기 → 2학기" })).toBeVisible();
   await expect(route.getByText("시간 겹침")).toBeVisible();
   await expect(route.getByText("학기 이동")).toBeVisible();
   await preview.getByRole("button", { name: /데이터마이닝/ }).click();
@@ -29,7 +29,7 @@ test("모바일에서 과거 모집을 비교하고 클라우드 AI 진단의 �
   await expect(page).toHaveURL(/\/programs\/ai-sprint-pbl$/);
   await expect(page.getByText("개설과 신청 자격 확인 필요")).toBeVisible();
   await page.getByRole("link", { name: "클라우드 AI 중급형 진단하기" }).click();
-  await page.getByRole("button", { name: "왜 이런 결과인가요?" }).click();
+  await page.getByRole("button", { name: "판정 근거 보기" }).click();
   await expect(page.getByRole("heading", { name: "판정 근거" })).toBeVisible();
   await expect(page.getByRole("link", { name: /2026학년도 트랙 이수 신청 안내/ }).first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);

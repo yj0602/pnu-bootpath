@@ -1,7 +1,7 @@
 import { groups, referenceModels, type Group, type ModelId } from "./completion-models";
 import type { CourseId, TermId } from "./curriculum";
 import { evaluateGoal, planningYear, type CourseRecord } from "./diagnosis";
-import { goalModels, type Goal } from "./goal";
+import type { Goal } from "./goal";
 
 type Plan = { modelId: ModelId; courses: readonly { id: string; courseId: CourseId; termId: TermId }[] };
 
@@ -15,7 +15,7 @@ function completedOnly(records: readonly CourseRecord[]) {
 
 // Courses still to finish on the shortest route. Null means that no new course can complete it.
 export function remainingCount(goal: Goal, records: readonly CourseRecord[]): number | null {
-  const { best } = evaluateGoal(goal, completedOnly(records));
+  const { best } = evaluateGoal(goal, completedOnly(records), records);
   return best.feasible ? best.remaining : null;
 }
 
@@ -42,18 +42,18 @@ export function journeyStops(goal: Goal, records: readonly CourseRecord[], plan?
 }
 
 export function completionHint(goal: Goal, records: readonly CourseRecord[]) {
-  const current = evaluateGoal(goal, completedOnly(records));
-  const moreRecent = "2026년 이후에 수강한 인정 과목이 더 필요해요.";
-  if (current.satisfied) return "학교 공지에서 이수 신청 기간을 확인하세요.";
+  const current = evaluateGoal(goal, completedOnly(records), records);
+  const moreRecent = "2026년 이후 수강한 인정 과목 부족";
+  if (current.satisfied) return "이수 신청 기간은 학교 공지에서 확인";
   if (!current.best.feasible) return moreRecent;
-  const { satisfied, best } = evaluateGoal(goal, records);
-  if (satisfied) return "예정 과목까지 마치면 충족 예상이에요.";
+  const { satisfied, best, routes } = evaluateGoal(goal, records);
+  if (satisfied) return "수강 중·예정 과목까지 마치면 충족 예상";
   if (!best.feasible) return moreRecent;
   const model = referenceModels.find(({ id }) => id === best.modelId);
   if (best.needsPbl) return model?.pbl === "aiSprint"
-    ? `${model.name}에는 AI 스프린트 PBL이 꼭 들어가요.`
-    : "남은 과목 중 하나는 교과형 PBL이어야 해요.";
-  if (goalModels(goal).length > 1) return `${model?.name} 기준으로 셌어요.`;
+    ? `${model.name} 필수 과목: AI 스프린트 PBL`
+    : "교과형 PBL 1과목 이상 필요";
+  if (routes.filter(({ closed }) => !closed).length > 1) return `${model?.name} 기준`;
   const openGroups = [...new Set(best.open.map(({ group }) => groups[group]))];
-  return `${openGroups.join(", ")} 과목이 남았어요.`;
+  return `남은 과목: ${openGroups.join(", ")}`;
 }

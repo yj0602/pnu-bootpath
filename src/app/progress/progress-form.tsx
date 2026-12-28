@@ -92,7 +92,7 @@ export function ProgressForm({ mode, requestedGoal, initialRecords }: {
 
   const { current } = diagnose({ mode, goal, records });
   const models = goalModels(goal);
-  const sprintRequired = models.every(({ pbl }) => pbl === "aiSprint");
+  const sprintRequired = current.routes.every(({ closed, modelId }) => closed || modelId === "intermediate-1");
   const courseGroups = groupIds.filter((group) => models.some(({ counts }) => counts[group]));
 
   return (
@@ -118,11 +118,11 @@ export function ProgressForm({ mode, requestedGoal, initialRecords }: {
 
       <section className="courses" aria-labelledby="records-title">
         <div className="courses-head">
-          <h2 id="records-title" className="section-title">어떤 과목을 들었나요?</h2>
+          <h2 id="records-title" className="section-title">수강 과목</h2>
           <p role="status" className="small muted">{storage === "saved" && "이 브라우저에 저장됨"}</p>
         </div>
-        {storage === "unavailable" && <Notice tone="danger" alert>저장된 기록을 불러오지 못했어요. 지금 고른 내용은 저장되지 않아요.</Notice>}
-        {storage === "failed" && <Notice tone="danger" alert>기록을 저장하지 못했어요. 이 화면에서는 계속 쓸 수 있어요.</Notice>}
+        {storage === "unavailable" && <Notice tone="danger" alert>저장된 기록을 불러오지 못했습니다. 지금 고른 내용은 저장되지 않습니다.</Notice>}
+        {storage === "failed" && <Notice tone="danger" alert>기록을 저장하지 못했습니다. 이 화면을 닫으면 사라집니다.</Notice>}
         {courseGroups.map((group) => (
           <div key={group} className="course-group">
             {courseGroups.length > 1 && <h3>{groups[group]}</h3>}

@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { evaluateModelCombination, groupIds, groups, satisfiesPbl, type Group, type Model } from "./completion-models";
-import { courseIds, courses, trackCourseIds, type CourseId, type TrackId } from "./curriculum";
+import { courseIds, courses, isClosedGroup, trackCourseIds, type CourseId, type TrackId } from "./curriculum";
 import { defaultGoal, goalModels, goalSchema, type Goal } from "./goal";
 
 export const completionRule = {
   academicYear: 2026,
   sourceCheckedOn: "2026-12-28",
-  version: "bootcamp-2026-v2",
+  version: "bootcamp-2026-v3",
 } as const;
 
 export const planningYear = 2027;
@@ -56,7 +56,8 @@ function yearWeight(group: Group) {
 type Usage = { group: Group; need: number; used: EvaluatedRecord[]; openCount: number; unrecorded: CourseId[] };
 type Filled = { usage: Usage[]; pblMet: boolean };
 
-function recordsByGroup(model: Model, trackId: TrackId, records: readonly EvaluatedRecord[]) {
+// Courses that are not finished yet stay open, except in closed groups where only a known record keeps them open.
+function recordsByGroup(model: Model, trackId: TrackId, records: readonly EvaluatedRecord[], known: readonly EvaluatedRecord[] = records) {
   return groupIds.filter((group) => model.counts[group]).map((group) => {
     const ids = trackCourseIds(trackId, group);
     return {
@@ -64,7 +65,8 @@ function recordsByGroup(model: Model, trackId: TrackId, records: readonly Evalua
       need: model.counts[group] ?? 0,
       recorded: records.filter(({ courseId }) => ids.includes(courseId))
         .sort((left, right) => right.academicYear - left.academicYear || left.courseId.localeCompare(right.courseId)),
-      unrecorded: ids.filter((id) => !records.some(({ courseId }) => courseId === id)),
+      unrecorded: ids.filter((id) => !records.some(({ courseId }) => courseId === id) &&
+        (!isClosedGroup(trackId, group) || known.some(({ courseId }) => courseId === id))),
     };
   });
 }
@@ -127,8 +129,8 @@ export function completesModel(model: Model, trackId: TrackId, records: readonly
 }
 
 // The combination that leaves the fewest new courses for one model.
-export function evaluateModel(model: Model, trackId: TrackId, records: readonly EvaluatedRecord[]) {
-  const byGroup = recordsByGroup(model, trackId, records);
+export function evaluateModel(model: Model, trackId: TrackId, records: readonly EvaluatedRecord[], known?: readonly EvaluatedRecord[]) {
+  const byGroup = recordsByGroup(model, trackId, records, known);
   let best: Filled | null = null;
   let fewest = Infinity;
   for (const keep of keepOptions(byGroup)) {
@@ -183,6 +185,8 @@ export function evaluateModel(model: Model, trackId: TrackId, records: readonly 
     modelId: model.id,
     satisfied: countsMet && combinationPblMet && recentMet,
     feasible: best !== null,
+    // The model needs a course that is not offered to this track and is not on record either.
+    closed: byGroup.some(({ group, recorded, unrecorded }) => isClosedGroup(trackId, group) && !recorded.length && !unrecorded.length),
     remaining: open.length,
     needsPbl: Boolean(model.pbl) && !pblMet,
     selectedIds: used.map(({ id }) => id),
@@ -194,10 +198,11 @@ export function evaluateModel(model: Model, trackId: TrackId, records: readonly 
 export type ModelProgress = ReturnType<typeof evaluateModel>;
 
 // Any one model of the goal is enough. The best route is the one with the fewest courses left.
-export function evaluateGoal(goal: Goal, records: readonly EvaluatedRecord[]) {
-  const routes = goalModels(goal).map((model) => evaluateModel(model, goal.track, records));
+// `known` adds courses in progress or planned, which keep their route open without counting as finished.
+export function evaluateGoal(goal: Goal, records: readonly EvaluatedRecord[], known?: readonly EvaluatedRecord[]) {
+  const routes = goalModels(goal).map((model) => evaluateModel(model, goal.track, records, known));
   const [best] = [...routes].sort((left, right) =>
-    Number(right.feasible) - Number(left.feasible) || left.remaining - right.remaining);
+    Number(right.feasible) - Number(left.feasible) || Number(left.closed) - Number(right.closed) || left.remaining - right.remaining);
   return { satisfied: best.satisfied, best, routes };
 }
 
@@ -207,7 +212,7 @@ export function diagnose(input: DiagnosisInput) {
     mode,
     goal,
     ruleVersion: completionRule.version,
-    current: evaluateGoal(goal, records.filter((record) => record.state === "completed")),
+    current: evaluateGoal(goal, records.filter((record) => record.state === "completed"), records),
     projected: evaluateGoal(goal, records),
     includesUncompletedRecords: records.some((record) => record.state !== "completed"),
   };

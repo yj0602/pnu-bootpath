@@ -2,17 +2,13 @@ import { z } from "zod";
 import { groupIds, modelIds, referenceModels, stageIds, stages, type Model, type ModelId, type Stage } from "./completion-models";
 import { trackCourseIds, trackIds, tracks, type TrackId } from "./curriculum";
 
-// unlisted: the track has no approved course for a required group, so the documents do not settle it.
-// insufficient: the track lists the group, but fewer courses than the model needs.
-export function modelAvailability(trackId: TrackId, model: Model): "available" | "unlisted" | "insufficient" {
-  const required = groupIds.filter((group) => model.counts[group]);
-  if (required.some((group) => trackCourseIds(trackId, group).length === 0)) return "unlisted";
-  return required.every((group) => trackCourseIds(trackId, group).length >= (model.counts[group] ?? 0))
-    ? "available" : "insufficient";
+// The track lists enough approved courses for every group of the model.
+function hasCourses(trackId: TrackId, { counts }: Model) {
+  return groupIds.every((group) => trackCourseIds(trackId, group).length >= (counts[group] ?? 0));
 }
 
 export function trackModels(trackId: TrackId, stage: Stage) {
-  return referenceModels.filter((model) => model.stage === stage && modelAvailability(trackId, model) === "available");
+  return referenceModels.filter((model) => model.stage === stage && hasCourses(trackId, model));
 }
 
 export function trackStages(trackId: TrackId) {

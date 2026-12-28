@@ -40,7 +40,7 @@ export function JourneyLine({ goal, records, plan }: { goal: Goal; records: read
 
 export function CompletionTitle({ goal, records }: { goal: Goal; records: readonly CourseRecord[] }) {
   const remaining = remainingCount(goal, records);
-  if (remaining === null) return <>이 기록만으로는 이수가 어려워요</>;
-  if (!remaining) return <>이수 요건을 모두 채웠어요</>;
-  return <>이수까지 <em>{remaining}과목</em> 남았어요</>;
+  if (remaining === null) return <>현재 기록으로는 이수 요건 미달</>;
+  if (!remaining) return <>이수 요건 충족</>;
+  return <>이수까지 <em>{remaining}과목</em></>;
 }

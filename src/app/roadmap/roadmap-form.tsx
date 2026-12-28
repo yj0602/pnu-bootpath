@@ -19,11 +19,11 @@ import { DetourPanel } from "./detour-panel";
 import { useDetour } from "./use-detour";
 
 const noPlanMessages = {
-  missing_pbl: "중급형 1에 꼭 필요한 AI 스프린트 PBL은 여름계절학기에 열려요. 여름을 포함해 보세요.",
-  insufficient_candidates: "이 기간에는 들을 인정 과목이 모자라요. 시작이나 목표 학기를 넓혀 보세요.",
-  credit_limit: "학점 한도를 넘어요. 한도를 높이거나 목표 학기를 늦춰 보세요.",
-  time_conflict: "과목 시간이 서로 겹치거나 못 듣는 시간과 겹쳐요. 다른 학기나 시간을 골라 보세요.",
-  locked_conflict: "잠긴 과목을 지금 조건에서 유지할 수 없어요. 잠금을 풀거나 조건을 바꿔 주세요.",
+  missing_pbl: "중급형 1 필수 과목인 AI 스프린트 PBL은 여름계절학기 후보입니다. 기간에 여름을 포함하세요.",
+  insufficient_candidates: "기간 안에 수강할 인정 과목이 부족합니다. 시작 학기나 목표 학기를 넓히세요.",
+  credit_limit: "학점 한도를 초과합니다. 한도를 높이거나 목표 학기를 늦추세요.",
+  time_conflict: "과목끼리 겹치거나 못 듣는 시간과 겹칩니다. 학기나 시간을 바꾸세요.",
+  locked_conflict: "현재 조건에서는 잠긴 과목을 유지할 수 없습니다. 잠금을 풀거나 조건을 바꾸세요.",
 };
 
 const commitmentOptions = (Object.keys(participationLabels) as PlanCommitment["status"][])
@@ -122,8 +122,8 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
         });
       } catch {
         if (!controller.signal.aborted) setError(saved
-          ? "최근 로드맵을 불러오지 못했어요. 다시 만들어 주세요."
-          : "기록을 불러오지 못했어요. 이수 진단에서 다시 확인해 주세요.");
+          ? "최근 로드맵을 불러오지 못했습니다. 다시 만드세요."
+          : "기록을 불러오지 못했습니다. 이수 진단에서 기록을 확인하세요.");
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -166,8 +166,8 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
     });
     if (!input.success) {
       setError(blockedSlot && start >= end
-        ? "못 듣는 시간의 끝은 시작보다 뒤여야 해요."
-        : "학점 한도와 못 듣는 시간을 확인해 주세요.");
+        ? "못 듣는 시간의 종료는 시작보다 늦어야 합니다."
+        : "학점 한도와 못 듣는 시간을 확인하세요.");
       return;
     }
     request.current?.abort();
@@ -185,7 +185,7 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
       setDirty(false);
       if (roadmap.status !== "no_plan" || roadmap.reason !== "locked_conflict") rememberRoadmap(input.data, firstId);
     } catch {
-      if (!controller.signal.aborted) setError("로드맵을 만들지 못했어요. 다시 눌러 주세요.");
+      if (!controller.signal.aborted) setError("로드맵을 만들지 못했습니다. 다시 시도하세요.");
     } finally {
       if (!controller.signal.aborted) setPending(false);
     }
@@ -200,7 +200,7 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
     if (simulation.result.status !== "found" || dirty || pending) return;
     const validated = generateRoadmap(simulation.input, candidateId);
     if (validated.status !== "found" || !validated.candidates.some(({ id }) => id === candidateId)) {
-      setError("이 노선을 적용할 수 없어요. 다시 계산해 주세요.");
+      setError("이 노선을 적용할 수 없습니다. 로드맵을 다시 만드세요.");
       return;
     }
     setResult(validated);
@@ -248,10 +248,10 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
         <div className="plan-headline">
           <h2 id="roadmap-result-title" className="headline" tabIndex={-1}>
             {candidate && result?.status === "found" ? <>{result.planningYear}년 <em>{roadmapTerms[candidate.completionTerm]}</em>에 이수 예상</>
-              : result?.status === "already_satisfied" ? "이미 요건을 채웠어요"
-                : result?.status === "covered_by_in_progress" ? "지금 듣는 과목이면 충분해요"
-                  : result?.status === "no_plan" ? "이 조건으로는 이수할 수 없어요"
-                    : loading ? "기록을 불러오는 중" : "언제까지 이수할까요?"}
+              : result?.status === "already_satisfied" ? "이수 요건 충족"
+                : result?.status === "covered_by_in_progress" ? "수강 중인 과목으로 충족 예상"
+                  : result?.status === "no_plan" ? "조건에 맞는 계획 없음"
+                    : loading ? "기록을 불러오는 중" : "학기와 학점 조건"}
           </h2>
           {candidate && <p>{modelName(candidate.modelId)} · 추가 {candidate.additionalCredits}학점 <Badge>{mode === "demo" ? "예시 시간표" : "개설 확인 전"}</Badge></p>}
         </div>
@@ -314,7 +314,7 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
         {error && <Notice tone="danger" alert>{error}</Notice>}
         {pending ? <p className="route-status" role="status">새 노선을 계산하는 중</p>
           : loading ? <p className="sr-only" role="status">수강 기록을 불러오는 중</p>
-            : dirty && result && <Notice>조건이 바뀌었어요. 로드맵을 다시 만들어 주세요.</Notice>}
+            : dirty && result && <Notice>조건이 변경되었습니다. 로드맵을 다시 만들면 반영됩니다.</Notice>}
 
         {candidate && result?.status === "found" ? <>
           {result.candidates.length > 1 && (
@@ -338,7 +338,7 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
                 disabled: !settled || detour.pending,
                 onTry: (course, cause) => {
                   if (cause === "schedule" && (inputUsed?.simulatedBlocks?.length ?? 0) >= 12) {
-                    setError("시간 가정은 12건까지 쓸 수 있어요. 기존 가정을 먼저 해제해 주세요.");
+                    setError("시간 가정은 최대 12건입니다. 기존 가정을 먼저 해제하세요.");
                     return;
                   }
                   setError("");
@@ -369,8 +369,8 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
           )}
         </> : result ? <>
           <p className="plan-reason">
-            {result.status === "already_satisfied" && "더 들을 과목이 없어요. 학교 공지에서 이수 신청을 확인하세요."}
-            {result.status === "covered_by_in_progress" && "진행 중인 과목을 마치면 요건을 충족할 것으로 예상돼요."}
+            {result.status === "already_satisfied" && "추가로 수강할 과목이 없습니다. 이수 신청은 학교 공지에서 확인하세요."}
+            {result.status === "covered_by_in_progress" && "수강 중인 과목을 마치면 추가 과목 없이 요건을 충족합니다."}
             {result.status === "no_plan" && noPlanMessages[result.reason]}
           </p>
           {result.status === "no_plan" && result.reason === "locked_conflict" && (
@@ -413,7 +413,7 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
               onChange={(status) => changeCommitment(detail.id, (record) => ({ ...record, status, releasedDefaultLock: false }))}
             />
             <div>
-              <p role="status">{detailLockReasons.join(" · ") || "재설계할 때 바뀔 수 있어요"}</p>
+              <p role="status">{detailLockReasons.join(" · ") || "재설계 시 변경 가능"}</p>
               {detailLockReasons.length ? <Button onClick={() => releaseLock(detail.id)}>잠금 해제</Button> : (
                 <Button onClick={() => changeCommitment(detail.id, (record) => ({ ...record, manualLock: true }))}><Icon name="lock" />잠금</Button>
               )}

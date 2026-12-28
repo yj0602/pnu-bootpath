@@ -42,7 +42,7 @@ test("로드맵 상세를 닫으면 과목 행에 포커스가 돌아오고 갱�
   });
 
   await page.getByLabel("목표 학기").selectOption("spring");
-  await expect(page.getByText(/조건이 바뀌었어요/)).toBeVisible();
+  await expect(page.getByText(/조건이 변경되었습니다/)).toBeVisible();
   await page.getByRole("button", { name: "로드맵 만들기", exact: true }).click();
   try {
     await expect(page.getByRole("status").getByText(/새 노선을 계산/)).toBeVisible();
@@ -50,7 +50,7 @@ test("로드맵 상세를 닫으면 과목 행에 포커스가 돌아오고 갱�
   } finally {
     gate.resolve();
   }
-  await expect(page.getByRole("alert").filter({ hasText: "로드맵을 만들지 못했어요" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "로드맵을 만들지 못했습니다" })).toBeVisible();
   await expect(board.getByRole("heading")).toHaveCount(3);
   await page.getByRole("button", { name: "로드맵 만들기", exact: true }).click();
   await expect(board.getByRole("heading")).toHaveCount(1);

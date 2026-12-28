@@ -47,7 +47,7 @@ export function useDetour(input: RoadmapInput | null, plan: RoadmapCandidate | n
       const data: CancellationSimulation = await response.json();
       if (!controller.signal.aborted) setDraft({ source: input, planId: plan.id, data });
     } catch {
-      if (!controller.signal.aborted) setError("우회로를 계산하지 못했어요. 다시 눌러 주세요.");
+      if (!controller.signal.aborted) setError("우회로를 계산하지 못했습니다. 다시 시도하세요.");
     } finally {
       if (!controller.signal.aborted) setPending(false);
     }

@@ -33,10 +33,10 @@ export function EvidencePanel({ input }: { input: DiagnosisInput }) {
   if (typeof state === "string") return (
     <div className="evidence" aria-busy={state === "loading"}>
       <Button disabled={state === "loading"} onClick={explain}>
-        {state === "loading" ? "근거를 찾는 중" : state === "error" ? "근거 다시 보기" : "왜 이런 결과인가요?"}
+        {state === "loading" ? "근거를 찾는 중" : state === "error" ? "근거 다시 보기" : "판정 근거 보기"}
       </Button>
       {state === "loading" && <span className="sr-only" role="status">공식 근거를 확인하는 중</span>}
-      {state === "error" && <Notice tone="danger" alert>근거를 불러오지 못했어요. 위의 ‘기준·출처’에서 원문을 볼 수 있어요.</Notice>}
+      {state === "error" && <Notice tone="danger" alert>근거를 불러오지 못했습니다. 원문은 위의 ‘기준·출처’에 있습니다.</Notice>}
     </div>
   );
 

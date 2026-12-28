@@ -5,7 +5,7 @@ export async function POST(request: Request) {
   const parsed = roadmapInputSchema.safeParse(body);
 
   if (!parsed.success) {
-    return Response.json({ error: "학기 범위, 학점 한도, 시간 및 이수 기록을 확인해 주세요." }, { status: 400 });
+    return Response.json({ error: "학기 범위, 학점 한도, 시간 및 이수 기록을 확인하세요." }, { status: 400 });
   }
 
   const candidateId = new URL(request.url).searchParams.get("candidate");

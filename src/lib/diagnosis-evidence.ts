@@ -19,7 +19,7 @@ export function explainDiagnosis({ goal, current, projected }: Diagnosis) {
     coursework: {
       title: "인정 과목 수",
       detail: `${tracks[goal.track].name} ${model.name} 모델은 ${describeReferenceModel(model).coursework}을 요구합니다.`,
-      source: sources.curriculum,
+      source: model.counts.intermediateIntensive && tracks[goal.track].intensive ? sources.guide : sources.curriculum,
     },
     recent: {
       title: "수강 학년도",

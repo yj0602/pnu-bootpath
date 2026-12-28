@@ -6,11 +6,11 @@ import { lockReasons } from "../../lib/plan-commitments";
 import { roadmapTerms, termIds } from "../../lib/roadmap-catalog";
 
 const blockedReasons = {
-  missing_pbl: "중급형 1에 꼭 필요한 AI 스프린트 PBL을 들을 다른 회차가 없어요.",
-  insufficient_candidates: "대신 들을 인정 과목이 없어요. 계획 기간을 넓혀 보세요.",
-  credit_limit: "학점 한도 안에 대체 과목이 들어가지 않아요. 한도를 높여 보세요.",
-  time_conflict: "대체 과목도 시간이 겹쳐요. 다른 학기까지 넓혀 보세요.",
-  locked_conflict: "이 과목은 잠겨 있어서 옮길 수 없어요.",
+  missing_pbl: "중급형 1 필수 과목인 AI 스프린트 PBL의 다른 회차가 없습니다.",
+  insufficient_candidates: "대체할 인정 과목이 없습니다. 계획 기간을 넓히세요.",
+  credit_limit: "대체 과목을 넣으면 학점 한도를 초과합니다. 한도를 높이세요.",
+  time_conflict: "대체 과목도 시간이 겹칩니다. 계획 기간을 넓히세요.",
+  locked_conflict: "잠긴 과목이라 옮길 수 없습니다.",
 };
 
 export function DetourPanel({ simulation, options, selected, onSelect, onApply, onClose, onReleaseLock }: {
@@ -36,7 +36,7 @@ export function DetourPanel({ simulation, options, selected, onSelect, onApply, 
           <h3>{completionChange(baseline, selected)}</h3>
           <p>{changes(baseline, selected).join(" · ")}</p>
         </> : <>
-          <h3>{unavailable ? "이 시간에 못 들으면" : "폐강되면"} 갈 수 있는 우회로가 없어요</h3>
+          <h3>{unavailable ? "시간 충돌" : "폐강"} 시 가능한 우회로 없음</h3>
           {result.status === "no_plan" && <p>{blockedReasons[result.reason]}</p>}
         </>}
       </div>
@@ -72,8 +72,8 @@ export function DetourPanel({ simulation, options, selected, onSelect, onApply, 
 
 function completionChange(before: RoadmapCandidate, after: RoadmapCandidate) {
   const delay = termIds.indexOf(after.completionTerm) - termIds.indexOf(before.completionTerm);
-  if (delay === 0) return `${roadmapTerms[before.completionTerm]} 이수는 그대로예요`;
-  return `이수 예상이 ${roadmapTerms[before.completionTerm]}에서 ${roadmapTerms[after.completionTerm]}로 ${delay > 0 ? "늦어져요" : "빨라져요"}`;
+  if (delay === 0) return `${roadmapTerms[before.completionTerm]} 이수 유지`;
+  return `이수 예상 ${roadmapTerms[before.completionTerm]} → ${roadmapTerms[after.completionTerm]}`;
 }
 
 function changes(beforePlan: RoadmapCandidate, afterPlan: RoadmapCandidate) {

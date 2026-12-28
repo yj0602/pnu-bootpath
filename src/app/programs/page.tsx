@@ -37,8 +37,7 @@ export default function ProgramsPage() {
         </BasisDialog>
       } />
       <section aria-labelledby="program-title">
-        <h2 id="program-title" className="headline">2026년엔 이런 걸 배워요</h2>
-        <p className="hero-lead program-lead">올해 모집은 모두 끝났고, 2027년 일정은 아직 확인되지 않았어요.</p>
+        <h2 id="program-title" className="section-title">2026년 운영 프로그램</h2>
         <ul className="program-list">{programs.map((program) => (
           <li key={program.id}>
             <Link href={`/programs/${program.id}`} className="line-color" style={{ "--line": program.color } as CSSProperties}>

@@ -17,7 +17,7 @@ test("진단 기록으로 한 학기 로드맵을 생성하고 시간 제약으�
   await page.getByLabel("못 듣는 요일").selectOption("0");
   await page.getByLabel("못 듣는 종료 시간").fill("11:15");
   await page.getByRole("button", { name: "로드맵 만들기" }).click();
-  await expect(result.getByText(/못 듣는 시간과 겹쳐요/)).toBeVisible();
+  await expect(result.getByText(/못 듣는 시간과 겹칩니다/)).toBeVisible();
 });
 
 test("모바일에서 직접 입력한 기록을 반영하고 공식 자료의 한계를 표시한다", async ({ page }) => {

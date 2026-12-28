@@ -3,9 +3,9 @@ import { expect, test } from "@playwright/test";
 test("심사자 예시 진단에서 신청 잠금과 일정 충돌 대안을 거쳐 새 계획을 선택한다", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "예시로 시작" }).click();
-  await expect(page.getByRole("heading", { name: "이수까지 1과목 남았어요" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "이수까지 1과목" })).toBeVisible();
   await expect(page.getByText(/충족 예상/)).toBeVisible();
-  await page.getByRole("button", { name: "왜 이런 결과인가요?" }).click();
+  await page.getByRole("button", { name: "판정 근거 보기" }).click();
   const evidence = page.getByRole("region", { name: "판정 근거" });
   await expect(evidence.getByRole("link", { name: /2026학년도 트랙 이수 신청 안내/ }).first()).toBeVisible();
 
@@ -25,7 +25,7 @@ test("심사자 예시 진단에서 신청 잠금과 일정 충돌 대안을 거
   await expect(preview.getByRole("button", { name: "이 노선으로 변경" })).toHaveCount(0);
   await preview.getByRole("button", { name: "잠금 해제" }).click();
   await page.getByRole("button", { name: /^시간이 겹치면/ }).click();
-  await expect(preview.getByRole("heading", { name: "이수 예상이 1학기에서 2학기로 늦어져요" })).toBeVisible();
+  await expect(preview.getByRole("heading", { name: "이수 예상 1학기 → 2학기" })).toBeVisible();
   await expect(activePlan.getByText("학기 이동")).toBeVisible();
   await expect(preview.getByText(/컴퓨터네트워크 1학기 → 2학기/)).toBeVisible();
   await expect(roadmap.getByRole("heading", { name: "2027년 1학기에 이수 예상" })).toBeVisible();

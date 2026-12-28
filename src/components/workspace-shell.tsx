@@ -91,7 +91,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       </header>
       {children}
       <footer className="site-footer">
-        <span>PNU BootPath · 공모전 프로토타입 · 이수 승인은 학교에서 확인하세요</span>
+        <span>PNU BootPath · 공모전 프로토타입 · 공식 이수 승인은 학교에서 확인</span>
         <a href="https://swedu.pusan.ac.kr/swedu/16181/subview.do" target="_blank" rel="noreferrer">부트캠프 공식 안내 ↗</a>
       </footer>
       <dialog
@@ -109,7 +109,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
               value={query}
               onChange={(event) => { setQuery(event.currentTarget.value); setActiveIndex(0); }}
               onKeyDown={navigateMatches}
-              placeholder="어디로 갈까요?"
+              placeholder="화면 이름"
               aria-label="이동할 화면 검색"
               role="combobox"
               aria-expanded="true"
@@ -135,7 +135,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
               </button>
             ))}
           </div>
-          {!matches.length && <p className="command-empty" role="status">일치하는 화면이 없어요.</p>}
+          {!matches.length && <p className="command-empty" role="status">일치하는 화면 없음</p>}
         </div>
       </dialog>
     </div>

@@ -87,6 +87,32 @@ describe("AI 스프린트 PBL 없이 이수하는 경우", () => {
   });
 });
 
+describe("전공·산업 트랙의 중급 몰입형", () => {
+  const tracksWithoutNewIntensive = trackIds.filter((id) => id !== "convergence-ai");
+
+  it.each(tracksWithoutNewIntensive)("%s은 이수한 딥러닝 PBL을 인정하지만 새 과목으로 세지 않는다", (track) => {
+    const goal: Goal = { track, stage: "intermediate" };
+    const empty = current(goal, []);
+    expect(empty.best).toMatchObject({ modelId: "intermediate-1", remaining: 3 });
+    expect(empty.routes.find(({ modelId }) => modelId === "intermediate-2")).toMatchObject({ closed: true, feasible: false });
+    expect(current(goal, [completed("nvidia-deep-learning-pbl")])).toMatchObject({ satisfied: true, best: { modelId: "intermediate-2", closed: false } });
+    expect(current(goal, [completed("data-analysis-pbl")]).satisfied).toBe(false);
+  });
+
+  it("수강 중인 딥러닝 PBL은 남은 1과목으로 세고 충족으로 보지 않는다", () => {
+    const records: CourseRecord[] = [{ courseId: "nvidia-deep-learning-pbl", state: "in_progress", academicYear: 2026 }];
+    const result = diagnose({ mode: "manual", goal: intermediate, records });
+    expect(result.current).toMatchObject({ satisfied: false, best: { modelId: "intermediate-2", remaining: 1 } });
+    expect(result.projected.satisfied).toBe(true);
+  });
+
+  it("고급형 1은 이수한 딥러닝 PBL이 있어야 계산한다", () => {
+    const base = [completed("intro-ai"), completed("cloud-ai-pbl")];
+    expect(current({ ...cloudAdvanced, model: "advanced-1" }, base).best).toMatchObject({ closed: true, feasible: false });
+    expect(current(cloudAdvanced, [...base, completed("nvidia-deep-learning-pbl")])).toMatchObject({ satisfied: true, best: { modelId: "advanced-1" } });
+  });
+});
+
 describe("수강연도 비율", () => {
   it("몰입형 한 과목을 세 과목으로 계산한다", () => {
     const intro = completed("intro-ai", 2025);
@@ -111,7 +137,7 @@ describe("트랙과 목표", () => {
     for (const [track, stage, models] of supported) {
       const expected = stage === "introductory" ? ["introductory-1"]
         : track === "convergence-ai" ? ["intermediate-2"]
-          : stage === "intermediate" ? ["intermediate-1"] : ["advanced-2", "advanced-3", "advanced-5"];
+          : stage === "intermediate" ? ["intermediate-1", "intermediate-2"] : ["advanced-1", "advanced-2", "advanced-3", "advanced-4", "advanced-5"];
       expect(models).toEqual(expected);
     }
     expect(trackStages("convergence-ai")).toEqual(["introductory", "intermediate"]);
@@ -135,8 +161,8 @@ describe("트랙과 목표", () => {
 
   it("트랙이 제공하지 않는 단계와 모델을 거부하고 가능한 단계로 바꾼다", () => {
     expect(goalSchema.safeParse({ track: "convergence-ai", stage: "advanced" }).success).toBe(false);
-    expect(goalSchema.safeParse({ track: "cloud-ai", stage: "intermediate", model: "intermediate-2" }).success).toBe(false);
-    expect(goalSchema.safeParse({ track: "cloud-ai", stage: "advanced", model: "advanced-1" }).success).toBe(false);
+    expect(goalSchema.safeParse({ track: "convergence-ai", stage: "intermediate", model: "intermediate-1" }).success).toBe(false);
+    expect(goalSchema.safeParse({ track: "cloud-ai", stage: "advanced", model: "intermediate-2" }).success).toBe(false);
     expect(changeGoal({ ...cloudAdvanced, model: "advanced-5" }, { track: "convergence-ai" })).toEqual({ track: "convergence-ai", stage: "intermediate" });
     expect(goalFromQuery({ track: "xr", stage: "advanced" })).toEqual({ track: "xr", stage: "advanced" });
     expect(goalFromQuery({ track: "unknown" })).toBeNull();

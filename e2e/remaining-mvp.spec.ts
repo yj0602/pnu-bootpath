@@ -20,7 +20,7 @@ test("모바일에서 과거 모집을 비교하고 클라우드 AI 진단의 �
   await page.setViewportSize({ width: 320, height: 750 });
   await page.goto("/");
   await page.getByRole("link", { name: "프로그램", exact: true }).click();
-  await expect(page.getByText("모집 종료", { exact: true })).toHaveCount(3);
+  await expect(page.getByText("모집 종료", { exact: true })).toHaveCount(5);
   await page.getByRole("button", { name: "기준·출처" }).click();
   await expect(page.getByText(/선택한 중·고급 교과형 6과목/)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
@@ -28,7 +28,7 @@ test("모바일에서 과거 모집을 비교하고 클라우드 AI 진단의 �
   await page.getByRole("link", { name: /AI 스프린트 PBL/ }).click();
   await expect(page).toHaveURL(/\/programs\/ai-sprint-pbl$/);
   await expect(page.getByText("개설과 신청 자격 확인 필요")).toBeVisible();
-  await page.getByRole("link", { name: "예시 진단에서 확인" }).click();
+  await page.getByRole("link", { name: "클라우드 AI 중급형 진단하기" }).click();
   await page.getByRole("button", { name: "왜 이런 결과인가요?" }).click();
   await expect(page.getByRole("heading", { name: "판정 근거" })).toBeVisible();
   await expect(page.getByRole("link", { name: /2026학년도 트랙 이수 신청 안내/ }).first()).toBeVisible();

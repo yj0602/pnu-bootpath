@@ -10,7 +10,7 @@ test("예시 기록에서 현재와 예상 결과를 보고 필수 과목을 변
 
   await page.getByRole("group", { name: "AI 스프린트 PBL 상태" }).getByRole("radio", { name: "안 들음" }).check();
   await expect(result.getByRole("heading", { name: "이수까지 2과목 남았어요" })).toBeVisible();
-  await expect(result.getByText("AI 스프린트 PBL은 꼭 들어야 해요.")).toBeVisible();
+  await expect(result.getByText("중급형 1에는 AI 스프린트 PBL이 꼭 들어가요.")).toBeVisible();
 
   await page.getByRole("button", { name: "기준·출처" }).click();
   await expect(page.getByRole("dialog", { name: "기준과 출처" }).getByRole("link", { name: /2026학년도 트랙 이수 신청 안내/ })).toBeVisible();

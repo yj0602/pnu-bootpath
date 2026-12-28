@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { exampleRecords } from "./diagnosis";
+import { defaultGoal } from "./goal";
 import { simulateCancellation } from "./offering-simulation";
 import { initialPlanningWindow } from "./roadmap-view";
 import { generateRoadmap, type RoadmapInput } from "./roadmap";
 import { lockReasons, type PlanCommitment } from "./plan-commitments";
 
-const input: RoadmapInput = { mode: "demo", records: [...exampleRecords], ...initialPlanningWindow };
+const input: RoadmapInput = { mode: "demo", goal: defaultGoal, records: [...exampleRecords], ...initialPlanningWindow };
 
 describe("미개설 시뮬레이션", () => {
   it("기존 계획을 유지한 채 같은 학기의 대안을 먼저 제시하고 적용 입력을 재현한다", () => {

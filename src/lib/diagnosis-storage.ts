@@ -1,8 +1,15 @@
+import { z } from "zod";
 import { courseRecordsSchema, type CourseRecord, type DiagnosisInput } from "./diagnosis";
+import { defaultGoal, goalSchema, type Goal } from "./goal";
 
 const databaseName = "pnu-bootpath";
 const storeName = "workspaces";
-const manualWorkspaceKey = "cloud-ai-2026-manual";
+// The records key predates the other tracks. It now holds records of every track.
+const recordsKey = "cloud-ai-2026-manual";
+const goalKey = "manual-goal";
+
+const workspaceSchema = z.object({ goal: goalSchema, records: courseRecordsSchema });
+export type Workspace = z.infer<typeof workspaceSchema>;
 
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -19,46 +26,60 @@ function openDatabase(): Promise<IDBDatabase> {
   });
 }
 
-export async function readManualRecords(): Promise<CourseRecord[]> {
+export async function readManualWorkspace(): Promise<Workspace> {
   const database = await openDatabase();
   try {
-    const saved: unknown = await new Promise((resolve, reject) => {
-      const request = database.transaction(storeName).objectStore(storeName).get(manualWorkspaceKey);
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
+    const [records, goal] = await new Promise<unknown[]>((resolve, reject) => {
+      const transaction = database.transaction(storeName);
+      const store = transaction.objectStore(storeName);
+      const requests = [store.get(recordsKey), store.get(goalKey)];
+      transaction.oncomplete = () => resolve(requests.map(({ result }) => result));
+      transaction.onabort = () => reject(transaction.error);
     });
-    return saved === undefined ? [] : courseRecordsSchema.parse(saved);
+    const savedGoal = goalSchema.safeParse(goal);
+    return {
+      goal: savedGoal.success ? savedGoal.data : defaultGoal,
+      records: records === undefined ? [] : courseRecordsSchema.parse(records),
+    };
   } finally {
     database.close();
   }
 }
 
-export async function saveManualRecords(records: CourseRecord[]) {
+async function write(entries: [string, unknown][]) {
   const database = await openDatabase();
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(storeName, "readwrite");
       transaction.oncomplete = () => resolve();
       transaction.onabort = () => reject(transaction.error);
-      transaction.objectStore(storeName).put(records, manualWorkspaceKey);
+      for (const [key, value] of entries) transaction.objectStore(storeName).put(value, key);
     });
   } finally {
     database.close();
   }
 }
 
-export function saveRoadmapDraft(mode: DiagnosisInput["mode"], records: CourseRecord[]) {
+export function saveManualWorkspace({ goal, records }: Workspace) {
+  return write([[recordsKey, records], [goalKey, goal]]);
+}
+
+export function saveManualGoal(goal: Goal) {
+  return write([[goalKey, goal]]);
+}
+
+export function saveRoadmapDraft(mode: DiagnosisInput["mode"], goal: Goal, records: CourseRecord[]) {
   try {
-    sessionStorage.setItem(`pnu-bootpath-roadmap-${mode}`, JSON.stringify(records));
+    sessionStorage.setItem(`pnu-bootpath-roadmap-${mode}`, JSON.stringify({ goal, records }));
   } catch {
     // The roadmap can fall back to the record source for the selected mode.
   }
 }
 
-export function readRoadmapDraft(mode: DiagnosisInput["mode"]): CourseRecord[] | undefined {
+export function readRoadmapDraft(mode: DiagnosisInput["mode"]): Workspace | undefined {
   try {
     const stored = sessionStorage.getItem(`pnu-bootpath-roadmap-${mode}`);
-    if (stored !== null) return courseRecordsSchema.parse(JSON.parse(stored));
+    if (stored !== null) return workspaceSchema.parse(JSON.parse(stored));
   } catch {
     // The draft may be unavailable or from an older version.
   }

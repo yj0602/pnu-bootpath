@@ -1,58 +1,30 @@
 import { z } from "zod";
-import { evaluateModelCombination, referenceModels } from "./completion-models";
+import { evaluateModelCombination, groupIds, groups, satisfiesPbl, type Group, type Model } from "./completion-models";
+import { courseIds, courses, trackCourseIds, type CourseId, type TrackId } from "./curriculum";
+import { defaultGoal, goalModels, goalSchema, type Goal } from "./goal";
 
-export const diagnosisSources = [
-  {
-    title: "2026학년도 트랙 이수 신청 안내",
-    detail: "이수 대상 및 수강연도 기준",
-    url: "https://ie.pusan.ac.kr/bbs/ie/182/1490596/artclView.do",
-  },
-  {
-    title: "AI융합교육원 부트캠프 교육과정",
-    detail: "클라우드 AI 중급형 인정 교과목",
-    url: "https://swedu.pusan.ac.kr/swedu/16181/subview.do",
-  },
-  {
-    title: "컴퓨터공학전공 2026학년도 교육과정표",
-    detail: "일반 교과목 코드",
-    url: "https://ace.pusan.ac.kr/cse/14274/subview.do",
-  },
-  {
-    title: "2026학년도 여름계절학기 PBL 모집 안내",
-    detail: "AI 스프린트 PBL 운영 회차",
-    url: "https://swedu.pusan.ac.kr/bbs/swedu/2265/1441931/artclView.do",
-  },
-] as const;
+export const completionRule = {
+  academicYear: 2026,
+  sourceCheckedOn: "2026-12-28",
+  version: "bootcamp-2026-v2",
+} as const;
 
-const courseIds = [
-  "ai-sprint-pbl",
-  "computer-algorithms",
-  "computer-networks",
-  "machine-learning",
-  "data-mining",
-] as const;
+export const planningYear = 2027;
 
-type CourseId = (typeof courseIds)[number];
+const { academicYear: ruleYear } = completionRule;
 
-export const diagnosisCourses = [
-  { id: "ai-sprint-pbl", name: "AI 스프린트 PBL", detail: "2026 여름계절학기 · NAVER CONNECT" },
-  { id: "computer-algorithms", name: "컴퓨터알고리즘", detail: "CB1501023" },
-  { id: "computer-networks", name: "컴퓨터네트워크", detail: "CB2001116" },
-  { id: "machine-learning", name: "머신러닝", detail: "CB2001118" },
-  { id: "data-mining", name: "데이터마이닝", detail: "CB2001127" },
-] as const satisfies readonly { id: CourseId; name: string; detail: string }[];
-
-const courseYearSchema = z.number().int().min(2000).max(2026);
 const courseRecordSchema = z.object({
   courseId: z.enum(courseIds),
   state: z.enum(["completed", "in_progress", "planned"]),
-  academicYear: courseYearSchema,
+  academicYear: z.number().int().min(2000).max(planningYear),
 }).strict().refine(
-  ({ state, academicYear }) => state === "completed" || academicYear === 2026,
-  { message: "진행 중이거나 예정인 과목은 진단 대상 학년도로 입력해야 합니다." },
+  // Plans saved before the roadmap year was separated carry the rule year.
+  ({ state, academicYear }) => state === "planned" ? academicYear >= ruleYear
+    : state === "in_progress" ? academicYear === ruleYear : academicYear <= ruleYear,
+  { message: "과목 상태에 맞는 수강 학년도를 입력해야 합니다." },
 ).refine(
-  ({ courseId, academicYear }) => courseId !== "ai-sprint-pbl" || academicYear === 2026,
-  { message: "이 진단에서 확인한 AI 스프린트 PBL은 2026학년도 회차입니다." },
+  ({ courseId, academicYear }) => courseId !== "ai-sprint-pbl" || academicYear >= ruleYear,
+  { message: "확인한 AI 스프린트 PBL은 2026학년도 회차입니다." },
 );
 
 export const courseRecordsSchema = z.array(courseRecordSchema).max(courseIds.length).refine(
@@ -62,65 +34,181 @@ export const courseRecordsSchema = z.array(courseRecordSchema).max(courseIds.len
 
 export const diagnosisInputSchema = z.object({
   mode: z.enum(["manual", "demo"]),
+  goal: goalSchema.default(defaultGoal),
   records: courseRecordsSchema,
 }).strict();
 
 export type CourseRecord = z.infer<typeof courseRecordSchema>;
 export type DiagnosisInput = z.infer<typeof diagnosisInputSchema>;
-
-export const diagnosisModel = {
-  track: "클라우드 AI",
-  name: "중급형 이수 조건 1",
-  scope: "정보컴퓨터공학부 컴퓨터공학전공",
-  academicYear: 2026,
-  sourceCheckedOn: "2026-12-25",
-  version: "cloud-ai-intermediate-1-2026-v1",
-  requiredCourseId: "ai-sprint-pbl",
-  requiredCourseCount: referenceModels[1].counts.intermediateCourse,
-  minimumRecentCourses: 2,
-} as const;
+type EvaluatedRecord = Pick<CourseRecord, "courseId" | "academicYear">;
 
 export const exampleRecords = [
   { courseId: "ai-sprint-pbl", state: "completed", academicYear: 2026 },
   { courseId: "computer-algorithms", state: "completed", academicYear: 2026 },
-  { courseId: "computer-networks", state: "planned", academicYear: 2026 },
+  { courseId: "computer-networks", state: "planned", academicYear: planningYear },
 ] as const satisfies readonly CourseRecord[];
 
-export function evaluateCoursework(records: readonly Pick<CourseRecord, "courseId" | "academicYear">[]) {
-  const { requiredCourseId, requiredCourseCount, minimumRecentCourses, academicYear } = diagnosisModel;
-  const requiredCourse = records.find(({ courseId }) => courseId === requiredCourseId);
+// The notice counts one intensive course as three courses in the recent-year ratio.
+function yearWeight(group: Group) {
+  return group === "intermediateIntensive" || group === "advancedIntensive" ? 3 : 1;
+}
 
-  // Keep the mandatory course in the witness, then prefer newer records for the remaining slots.
-  const otherCourses = records.filter(({ courseId }) => courseId !== requiredCourseId).sort(
-    (left, right) => right.academicYear - left.academicYear || left.courseId.localeCompare(right.courseId),
-  );
-  const selected = requiredCourse
-    ? [requiredCourse, ...otherCourses.slice(0, requiredCourseCount - 1)]
-    : otherCourses.slice(0, requiredCourseCount);
-  const recentCount = selected.filter((record) => record.academicYear >= academicYear).length;
-  const { countsMet: courseCountMet, pblMet: mandatoryCourseMet } = evaluateModelCombination(referenceModels[1], selected.map(({ courseId }) => ({
-    id: courseId, group: "intermediateCourse", pbl: courseId === requiredCourseId ? "aiSprint" : undefined,
-  })));
-  const recentCourseCountMet = recentCount >= minimumRecentCourses;
+type Usage = { group: Group; need: number; used: EvaluatedRecord[]; openCount: number; unrecorded: CourseId[] };
+type Filled = { usage: Usage[]; pblMet: boolean };
+
+function recordsByGroup(model: Model, trackId: TrackId, records: readonly EvaluatedRecord[]) {
+  return groupIds.filter((group) => model.counts[group]).map((group) => {
+    const ids = trackCourseIds(trackId, group);
+    return {
+      group,
+      need: model.counts[group] ?? 0,
+      recorded: records.filter(({ courseId }) => ids.includes(courseId))
+        .sort((left, right) => right.academicYear - left.academicYear || left.courseId.localeCompare(right.courseId)),
+      unrecorded: ids.filter((id) => !records.some(({ courseId }) => courseId === id)),
+    };
+  });
+}
+
+type GroupRecords = ReturnType<typeof recordsByGroup>;
+
+function hasPbl(model: Model, usage: readonly Pick<Usage, "group" | "used">[]) {
+  return !model.pbl || usage.some(({ group, used }) =>
+    used.some(({ courseId }) => satisfiesPbl(model, { group, pbl: courses[courseId].pbl })));
+}
+
+// Newest records first, with an optional course that must be included.
+function takeRecords(recorded: EvaluatedRecord[], count: number, required?: CourseId) {
+  const first = count > 0 ? recorded.find(({ courseId }) => courseId === required) : undefined;
+  return first ? [first, ...recorded.filter((record) => record !== first).slice(0, count - 1)] : recorded.slice(0, count);
+}
+
+function recentYears(usage: readonly Usage[]) {
+  let recent = 0;
+  let total = 0;
+  for (const { group, need, used, openCount } of usage) {
+    recent += (used.filter(({ academicYear }) => academicYear >= ruleYear).length + openCount) * yearWeight(group);
+    total += need * yearWeight(group);
+  }
+  return { recent, required: Math.ceil(total / 2) };
+}
+
+// Fill the model with a given number of records per group. The rest are new courses taken from now on.
+function fill(model: Model, byGroup: GroupRecords, keep: readonly number[]): Filled | null {
+  const pblRecords = model.pbl ? byGroup.flatMap(({ group, recorded }) => recorded
+    .filter(({ courseId }) => satisfiesPbl(model, { group, pbl: courses[courseId].pbl })).map(({ courseId }) => courseId)) : [];
+  let fallback: Filled | null = null;
+  for (const required of [undefined, ...pblRecords]) {
+    const usage = byGroup.map(({ group, need, recorded, unrecorded }, index) => ({
+      group, need, unrecorded, used: takeRecords(recorded, keep[index], required), openCount: need - keep[index],
+    }));
+    const { recent, required: requiredRecent } = recentYears(usage);
+    if (recent < requiredRecent) continue;
+    if (hasPbl(model, usage)) return { usage, pblMet: true };
+    const openPbl = usage.some(({ group, openCount, unrecorded }) => openCount > 0 &&
+      unrecorded.some((id) => satisfiesPbl(model, { group, pbl: courses[id].pbl })));
+    if (openPbl) fallback ??= { usage, pblMet: false };
+  }
+  return fallback;
+}
+
+function keepOptions(byGroup: GroupRecords): number[][] {
+  return byGroup.reduce<number[][]>((rows, { need, recorded, unrecorded }) => {
+    const most = Math.min(need, recorded.length);
+    const least = Math.max(0, need - unrecorded.length);
+    return rows.flatMap((row) => Array.from({ length: Math.max(0, most - least + 1) }, (_, index) => [...row, most - index]));
+  }, [[]]);
+}
+
+// True only when the records alone complete the model.
+export function completesModel(model: Model, trackId: TrackId, records: readonly EvaluatedRecord[]) {
+  const byGroup = recordsByGroup(model, trackId, records);
+  if (byGroup.some(({ need, recorded }) => recorded.length < need)) return false;
+  return fill(model, byGroup, byGroup.map(({ need }) => need)) !== null;
+}
+
+// The combination that leaves the fewest new courses for one model.
+export function evaluateModel(model: Model, trackId: TrackId, records: readonly EvaluatedRecord[]) {
+  const byGroup = recordsByGroup(model, trackId, records);
+  let best: Filled | null = null;
+  let fewest = Infinity;
+  for (const keep of keepOptions(byGroup)) {
+    const open = byGroup.reduce((total, { need }, index) => total + need - keep[index], 0);
+    if (open > fewest || (open === fewest && best?.pblMet)) continue;
+    const filled = fill(model, byGroup, keep);
+    if (!filled || (open === fewest && !filled.pblMet)) continue;
+    best = filled;
+    fewest = open;
+  }
+
+  // Without a feasible combination, show the closest records so that the unmet rule stays visible.
+  const usage = best?.usage ?? byGroup.map(({ group, need, recorded, unrecorded }) => {
+    const pbl = recorded.find(({ courseId }) => satisfiesPbl(model, { group, pbl: courses[courseId].pbl }));
+    const used = takeRecords(recorded, need, pbl?.courseId);
+    return { group, need, unrecorded, used, openCount: need - used.length };
+  });
+  const pblMet = hasPbl(model, usage);
+  const open = usage.flatMap(({ group, openCount, unrecorded }) => {
+    const sprint = model.pbl === "aiSprint" && !pblMet && group === "intermediateCourse";
+    // Name a course only when there is no other choice left in its group.
+    return Array.from({ length: openCount }, (_, index) => ({
+      group,
+      courseId: sprint && index === 0 ? "ai-sprint-pbl" as const
+        : unrecorded.length === openCount ? unrecorded[index] : undefined,
+    }));
+  });
+  const used = usage.flatMap(({ group, used }) => used.map(({ courseId }) => ({ id: courseId, group, pbl: courses[courseId].pbl })));
+  const takenYears = recentYears(usage.map((item) => ({ ...item, openCount: 0 })));
+  const recentMet = takenYears.recent >= takenYears.required;
+  const { countsMet, pblMet: combinationPblMet } = evaluateModelCombination(model, used);
+
+  const singleCourse = usage.reduce((total, { need }) => total + need, 0) === 1;
+
+  const checks = [
+    ...usage.map(({ group, need, used }) => ({
+      id: group as string, label: `${groups[group]} ${need}과목`, met: used.length === need, value: `${used.length}/${need}`,
+    })),
+    ...(model.pbl ? [{
+      id: "pbl", label: model.pbl === "aiSprint" ? "AI 스프린트 PBL 포함" : "교과형 PBL 1과목 포함", met: pblMet, value: pblMet ? "완료" : "필요",
+    }] : []),
+    singleCourse ? {
+      id: "recent", met: recentMet, label: `${ruleYear}년 이후 수강`, value: recentMet ? "완료" : "필요",
+    } : {
+      id: "recent", met: recentMet,
+      label: `${ruleYear}년 이후 수강 절반 이상${usage.some(({ group }) => yearWeight(group) > 1) ? " (몰입형은 3과목으로 계산)" : ""}`,
+      value: `${Math.min(takenYears.recent, takenYears.required)}/${takenYears.required}`,
+    },
+  ];
 
   return {
-    satisfied: courseCountMet && mandatoryCourseMet && recentCourseCountMet,
-    courseCount: selected.length,
-    recentCount,
-    courseCountMet,
-    mandatoryCourseMet,
-    recentCourseCountMet,
-    selectedIds: selected.map(({ courseId }) => courseId),
+    modelId: model.id,
+    satisfied: countsMet && combinationPblMet && recentMet,
+    feasible: best !== null,
+    remaining: open.length,
+    needsPbl: Boolean(model.pbl) && !pblMet,
+    selectedIds: used.map(({ id }) => id),
+    open,
+    checks,
   };
 }
 
+export type ModelProgress = ReturnType<typeof evaluateModel>;
+
+// Any one model of the goal is enough. The best route is the one with the fewest courses left.
+export function evaluateGoal(goal: Goal, records: readonly EvaluatedRecord[]) {
+  const routes = goalModels(goal).map((model) => evaluateModel(model, goal.track, records));
+  const [best] = [...routes].sort((left, right) =>
+    Number(right.feasible) - Number(left.feasible) || left.remaining - right.remaining);
+  return { satisfied: best.satisfied, best, routes };
+}
+
 export function diagnose(input: DiagnosisInput) {
-  const { records, mode } = diagnosisInputSchema.parse(input);
+  const { records, mode, goal } = diagnosisInputSchema.parse(input);
   return {
     mode,
-    ruleVersion: diagnosisModel.version,
-    current: evaluateCoursework(records.filter((record) => record.state === "completed")),
-    projected: evaluateCoursework(records),
+    goal,
+    ruleVersion: completionRule.version,
+    current: evaluateGoal(goal, records.filter((record) => record.state === "completed")),
+    projected: evaluateGoal(goal, records),
     includesUncompletedRecords: records.some((record) => record.state !== "completed"),
   };
 }

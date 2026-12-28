@@ -1,22 +1,44 @@
 import { z } from "zod";
-import { diagnosisModel, diagnosisSources, type Diagnosis } from "./diagnosis";
+import { describeReferenceModel, referenceModels } from "./completion-models";
+import { sources, tracks } from "./curriculum";
+import { completionRule, type Diagnosis } from "./diagnosis";
 
-const evidence = {
-  pbl: { title: "필수 PBL", detail: "선택한 3과목에 AI 스프린트 PBL이 포함되어야 합니다.", source: diagnosisSources[1] },
-  coursework: { title: "인정 과목 수", detail: "이 모델은 인정되는 중급 교과형 3과목을 요구합니다.", source: diagnosisSources[1] },
-  recent: { title: "수강 학년도", detail: "2026학년도 이수 신청 기준에 따라, 이 모델의 3과목 중 최소 2과목을 2026학년도에 수강해야 합니다.", source: diagnosisSources[0] },
-  application: { title: "이수 신청", detail: "이수 요건을 충족한 뒤 학교 공지에서 이수 신청 절차를 확인하세요.", source: diagnosisSources[0] },
-} as const;
+type EvidenceId = "pbl" | "coursework" | "recent" | "application";
 
-type EvidenceId = keyof typeof evidence;
-
-export function explainDiagnosis(result: Diagnosis) {
-  const focus: EvidenceId = result.current.satisfied ? "application"
-    : !result.projected.mandatoryCourseMet ? "pbl"
-      : !result.projected.courseCountMet ? "coursework"
-        : !result.projected.recentCourseCountMet ? "recent" : "application";
-  const facts = [...new Set<EvidenceId>([focus, "pbl", "coursework", "recent"])].map((id) => ({ id, ...evidence[id] }));
-  return { focus, facts };
+export function explainDiagnosis({ goal, current, projected }: Diagnosis) {
+  const { best } = projected;
+  const model = referenceModels.find(({ id }) => id === best.modelId) ?? referenceModels[0];
+  const evidence = {
+    pbl: {
+      title: model.pbl === "aiSprint" ? "필수 PBL" : "교과형 PBL",
+      detail: model.pbl === "aiSprint"
+        ? "선택한 3과목에 AI 스프린트 PBL이 포함되어야 합니다."
+        : "선택한 중·고급 교과형 6과목에 교과형 PBL이 1과목 이상 포함되어야 합니다. AI 스프린트 PBL이 아니어도 됩니다.",
+      source: sources.application,
+    },
+    coursework: {
+      title: "인정 과목 수",
+      detail: `${tracks[goal.track].name} ${model.name} 모델은 ${describeReferenceModel(model).coursework}을 요구합니다.`,
+      source: sources.curriculum,
+    },
+    recent: {
+      title: "수강 학년도",
+      detail: "2026학년도 이수 신청 기준에 따라, 이수에 쓰는 과목의 절반 이상을 2026학년도 이후에 수강해야 합니다. 몰입형 1과목은 3과목으로 계산합니다.",
+      source: sources.application,
+    },
+    application: {
+      title: "이수 신청",
+      detail: "이수 요건을 충족한 뒤 학교 공지에서 이수 신청 절차를 확인하세요.",
+      source: sources.application,
+    },
+  };
+  const focus: EvidenceId = current.satisfied ? "application"
+    : !best.feasible ? "recent"
+      : best.needsPbl ? "pbl"
+        : best.remaining > 0 ? "coursework" : "application";
+  const ids: EvidenceId[] = [focus, ...(model.pbl ? ["pbl" as const] : []), "coursework", "recent"];
+  const facts = [...new Set(ids)].map((id) => ({ id, ...evidence[id] }));
+  return { modelId: model.id, focus, facts };
 }
 
 export type DiagnosisExplanation = ReturnType<typeof explainDiagnosis> & { mode: "gemini" | "basic" };
@@ -27,7 +49,7 @@ const providerResponse = z.object({
   }) })).min(1),
 });
 const rankedEvidence = z.object({ supportingIds: z.array(z.string()).max(3) }).strict();
-const requests = new Map<EvidenceId, { expires: number; response: Promise<DiagnosisExplanation> }>();
+const requests = new Map<string, { expires: number; response: Promise<DiagnosisExplanation> }>();
 
 export async function getDiagnosisExplanation(result: Diagnosis): Promise<DiagnosisExplanation> {
   const explanation = explainDiagnosis(result);
@@ -35,15 +57,16 @@ export async function getDiagnosisExplanation(result: Diagnosis): Promise<Diagno
   const model = process.env.GEMINI_MODEL;
   if (!key || !model || !/^gemini-[\w.-]+$/.test(model)) return { ...explanation, mode: "basic" };
 
-  const cached = requests.get(explanation.focus);
+  const cacheKey = [result.goal.track, explanation.modelId, explanation.focus].join("/");
+  const cached = requests.get(cacheKey);
   if (cached && cached.expires > Date.now()) return cached.response;
   const response = rankEvidence(explanation, key, model);
-  requests.set(explanation.focus, { expires: Date.now() + 60_000, response });
+  requests.set(cacheKey, { expires: Date.now() + 60_000, response });
   return response;
 }
 
 async function rankEvidence(explanation: ReturnType<typeof explainDiagnosis>, key: string, model: string): Promise<DiagnosisExplanation> {
-  const { focus, facts } = explanation;
+  const { modelId, focus, facts } = explanation;
   const supporting = facts.filter(({ id }) => id !== focus);
   try {
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -53,9 +76,9 @@ async function rankEvidence(explanation: ReturnType<typeof explainDiagnosis>, ke
       body: JSON.stringify({
         contents: [{ parts: [{ text: JSON.stringify({
           instruction: "Order all supporting fact IDs by usefulness for explaining the focus. Reply with only the IDs under supportingIds.",
-          academicYear: diagnosisModel.academicYear,
-          model: diagnosisModel.name,
-          focus: evidence[focus].detail,
+          academicYear: completionRule.academicYear,
+          model: modelId,
+          focus: facts[0].detail,
           supportingFacts: supporting.map(({ id, detail }) => ({ id, detail })),
         }) }] }],
         generationConfig: {
@@ -76,7 +99,7 @@ async function rankEvidence(explanation: ReturnType<typeof explainDiagnosis>, ke
     if (new Set(supportingIds).size !== supporting.length || supportingIds.length !== supporting.length ||
       supporting.some(({ id }) => !supportingIds.includes(id))) throw new Error("Invalid evidence selection");
     const ordered = [...supporting].sort((left, right) => supportingIds.indexOf(left.id) - supportingIds.indexOf(right.id));
-    return { focus, facts: [facts[0], ...ordered], mode: "gemini" };
+    return { modelId, focus, facts: [facts[0], ...ordered], mode: "gemini" };
   } catch {
     return { ...explanation, mode: "basic" };
   }

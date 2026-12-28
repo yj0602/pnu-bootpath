@@ -1,4 +1,5 @@
 import { exampleRecords } from "../lib/diagnosis";
+import { defaultGoal } from "../lib/goal";
 import { simulateCancellation } from "../lib/offering-simulation";
 import { generateRoadmap, type RoadmapInput } from "../lib/roadmap";
 import { initialPlanningWindow } from "../lib/roadmap-view";
@@ -11,7 +12,7 @@ export default function HomePage() {
 
 // The home preview is a real engine result for the example records, not an illustration.
 function exampleDetour(): { plan: RoadmapCandidate; detour: Detour | null } | null {
-  const input: RoadmapInput = { mode: "demo", records: [...exampleRecords], ...initialPlanningWindow };
+  const input: RoadmapInput = { mode: "demo", goal: defaultGoal, records: [...exampleRecords], ...initialPlanningWindow };
   const roadmap = generateRoadmap(input);
   if (roadmap.status !== "found") return null;
   const plan = roadmap.candidates[0];

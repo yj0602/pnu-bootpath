@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, ButtonLink, PageHeading } from "../../../components/workspace-ui";
-import { diagnosisModel } from "../../../lib/diagnosis";
+import { tracks } from "../../../lib/curriculum";
+import { stages } from "../../../lib/completion-models";
+import { completionRule } from "../../../lib/diagnosis";
 import { programs } from "../../../lib/programs";
 
 type Props = { params: Promise<{ id: string }> };
@@ -34,9 +36,9 @@ export default async function ProgramDetail({ params }: Props) {
         <div><dt>신청 자격</dt><dd>{program.audience}</dd></div>
         <div><dt>이수 인정</dt><dd>{program.recognition}</dd></div>
         <div><dt>다음 회차</dt><dd>개설과 신청 자격 확인 필요</dd></div>
-        <div><dt>출처</dt><dd><a className="text-link" href={program.source.url} target="_blank" rel="noreferrer">{program.source.title} ↗</a><br /><span className="small muted">{diagnosisModel.sourceCheckedOn} 확인</span></dd></div>
+        <div><dt>출처</dt><dd><a className="text-link" href={program.source.url} target="_blank" rel="noreferrer">{program.source.title} ↗</a><br /><span className="small muted">{completionRule.sourceCheckedOn} 확인</span></dd></div>
       </dl>
-      {program.id === "ai-sprint-pbl" && <ButtonLink href="/progress?mode=demo" variant="primary">예시 진단에서 확인</ButtonLink>}
+      <ButtonLink href={`/progress?track=${program.goal.track}&stage=${program.goal.stage}`} variant="primary">{tracks[program.goal.track].name} {stages[program.goal.stage]} 진단하기</ButtonLink>
     </main>
   );
 }

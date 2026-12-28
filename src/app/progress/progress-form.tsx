@@ -1,13 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CompletionTitle, completionHint, JourneyLine } from "../../components/journey-line";
+import { GoalPicker } from "../../components/goal-picker";
+import { CompletionTitle, JourneyLine } from "../../components/journey-line";
 import { Badge, ButtonLink, Icon, Notice, Segmented, SkeletonRows } from "../../components/workspace-ui";
-import { diagnose, diagnosisCourses, diagnosisModel, type CourseRecord, type DiagnosisInput } from "../../lib/diagnosis";
-import { readManualRecords, saveManualRecords, saveRoadmapDraft } from "../../lib/diagnosis-storage";
+import { groupIds, groups } from "../../lib/completion-models";
+import { courses, trackCourseIds, trackStyle, tracks, type CourseId } from "../../lib/curriculum";
+import { completionRule, diagnose, planningYear, type CourseRecord, type DiagnosisInput } from "../../lib/diagnosis";
+import { readManualWorkspace, saveManualGoal, saveManualWorkspace, saveRoadmapDraft } from "../../lib/diagnosis-storage";
+import { defaultGoal, goalModels, type Goal } from "../../lib/goal";
+import { completionHint } from "../../lib/journey";
 import { EvidencePanel } from "./evidence-panel";
+import { RouteChoices } from "./route-choices";
 
-const yearOptions = Array.from({ length: diagnosisModel.academicYear - 1999 }, (_, index) => diagnosisModel.academicYear - index);
+const { academicYear: ruleYear } = completionRule;
+const yearOptions = Array.from({ length: ruleYear - 1999 }, (_, index) => ruleYear - index);
 
 const stateOptions = [
   { value: "none", label: "안 들음" },
@@ -16,8 +23,13 @@ const stateOptions = [
   { value: "completed", label: "완료" },
 ] as const satisfies readonly { value: CourseRecord["state"] | "none"; label: string }[];
 
-export function ProgressForm({ mode, initialRecords }: { mode: DiagnosisInput["mode"]; initialRecords: CourseRecord[] }) {
+export function ProgressForm({ mode, requestedGoal, initialRecords }: {
+  mode: DiagnosisInput["mode"];
+  requestedGoal: Goal | null;
+  initialRecords: CourseRecord[];
+}) {
   const [records, setRecords] = useState(initialRecords);
+  const [goal, setGoal] = useState(requestedGoal ?? defaultGoal);
   const [loading, setLoading] = useState(mode === "manual");
   const [storage, setStorage] = useState<"idle" | "saved" | "failed" | "unavailable">("idle");
   const saves = useRef<Promise<void>>(Promise.resolve());
@@ -26,34 +38,49 @@ export function ProgressForm({ mode, initialRecords }: { mode: DiagnosisInput["m
   useEffect(() => {
     if (mode !== "manual") return;
     let active = true;
-    readManualRecords().then((saved) => {
-      if (active) setRecords(saved);
+    readManualWorkspace().then((saved) => {
+      if (!active) return;
+      setRecords(saved.records);
+      if (!requestedGoal) return setGoal(saved.goal);
+      // Opening a track link chooses that goal, so the other screens should follow it.
+      saves.current = saves.current.then(() => saveManualGoal(requestedGoal)).catch(() => undefined);
     }).catch(() => {
       if (active) setStorage("unavailable");
     }).finally(() => {
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, [mode]);
+  }, [mode, requestedGoal]);
 
-  function changeRecords(next: CourseRecord[]) {
-    setRecords(next);
+  function save(nextGoal: Goal, nextRecords: CourseRecord[]) {
     // An unreadable store is left untouched so that existing records are not overwritten.
     if (mode !== "manual" || storage === "unavailable") return;
     const order = ++latestSave.current;
     saves.current = saves.current
-      .then(() => saveManualRecords(next))
+      .then(() => saveManualWorkspace({ goal: nextGoal, records: nextRecords }))
       .then(() => "saved" as const, () => "failed" as const)
       .then((outcome) => { if (order === latestSave.current) setStorage(outcome); });
   }
 
-  function setCourse(courseId: CourseRecord["courseId"], state: CourseRecord["state"] | "none", year?: number) {
+  function changeRecords(next: CourseRecord[]) {
+    setRecords(next);
+    save(goal, next);
+  }
+
+  function changeGoal(next: Goal) {
+    setGoal(next);
+    save(next, records);
+    // The link that opened this page must not undo the choice after a reload.
+    if (requestedGoal) window.history.replaceState(null, "", mode === "demo" ? "/progress?mode=demo" : "/progress");
+  }
+
+  function setCourse(courseId: CourseId, state: CourseRecord["state"] | "none", year?: number) {
     const existing = records.find((record) => record.courseId === courseId);
     const others = records.filter((record) => record.courseId !== courseId);
     if (state === "none") return changeRecords(others);
-    const academicYear = state === "completed"
-      ? year ?? existing?.academicYear ?? diagnosisModel.academicYear
-      : diagnosisModel.academicYear;
+    const academicYear = state === "planned" ? planningYear
+      : state === "in_progress" ? ruleYear
+        : year ?? Math.min(existing?.academicYear ?? ruleYear, ruleYear);
     changeRecords([...others, { courseId, state, academicYear }]);
   }
 
@@ -63,30 +90,31 @@ export function ProgressForm({ mode, initialRecords }: { mode: DiagnosisInput["m
     <div className="loading-body"><SkeletonRows count={5} /></div>
   </>;
 
-  const { current } = diagnose({ mode, records });
-  const checks = [
-    { label: `인정 과목 ${diagnosisModel.requiredCourseCount}개`, met: current.courseCountMet, value: `${current.courseCount}/${diagnosisModel.requiredCourseCount}` },
-    { label: "AI 스프린트 PBL", met: current.mandatoryCourseMet, value: current.mandatoryCourseMet ? "완료" : "필요" },
-    { label: `${diagnosisModel.academicYear}년 이후 수강 ${diagnosisModel.minimumRecentCourses}개`, met: current.recentCourseCountMet, value: `${Math.min(current.recentCount, diagnosisModel.minimumRecentCourses)}/${diagnosisModel.minimumRecentCourses}` },
-  ];
+  const { current } = diagnose({ mode, goal, records });
+  const models = goalModels(goal);
+  const sprintRequired = models.every(({ pbl }) => pbl === "aiSprint");
+  const courseGroups = groupIds.filter((group) => models.some(({ counts }) => counts[group]));
 
   return (
-    <>
+    <div className="line-color" style={trackStyle(goal.track)}>
+      <GoalPicker goal={goal} onChange={changeGoal} />
       <section aria-label="진단 결과">
         <div className="progress-headline" aria-live="polite">
           <div>
-            <h2 className="headline"><CompletionTitle records={records} /></h2>
-            <p className="hero-lead">{completionHint(records)}</p>
+            <h2 className="headline"><CompletionTitle goal={goal} records={records} /></h2>
+            <p className="hero-lead">{completionHint(goal, records)}</p>
           </div>
           {!current.satisfied && <ButtonLink
             variant="primary"
             className="button--large"
             href={mode === "demo" ? "/roadmap?mode=demo&source=diagnosis" : "/roadmap?source=diagnosis"}
-            onClick={() => saveRoadmapDraft(mode, records)}
+            onClick={() => saveRoadmapDraft(mode, goal, records)}
           >로드맵 만들기 <Icon name="arrow" /></ButtonLink>}
         </div>
-        <div className="progress-line"><JourneyLine records={records} /></div>
+        <div className="progress-line"><JourneyLine goal={goal} records={records} /></div>
       </section>
+
+      <RouteChoices goal={goal} records={records} onChange={changeGoal} />
 
       <section className="courses" aria-labelledby="records-title">
         <div className="courses-head">
@@ -95,38 +123,47 @@ export function ProgressForm({ mode, initialRecords }: { mode: DiagnosisInput["m
         </div>
         {storage === "unavailable" && <Notice tone="danger" alert>저장된 기록을 불러오지 못했어요. 지금 고른 내용은 저장되지 않아요.</Notice>}
         {storage === "failed" && <Notice tone="danger" alert>기록을 저장하지 못했어요. 이 화면에서는 계속 쓸 수 있어요.</Notice>}
-        <ul className="course-list">
-          {diagnosisCourses.map(({ id, name, detail }) => {
-            const record = records.find(({ courseId }) => courseId === id);
-            const required = id === diagnosisModel.requiredCourseId;
-            return (
-              <li key={id} data-state={record?.state}>
-                <div className="course-name"><strong>{name}</strong>{required && <Badge tone="line">필수</Badge>}<small>{detail}</small></div>
-                {record?.state === "completed" && !required && (
-                  <select className="control numbers" aria-label={`${name} 수강 학년도`} value={record.academicYear} onChange={(event) => setCourse(id, "completed", Number(event.currentTarget.value))}>
-                    {yearOptions.map((year) => <option key={year} value={year}>{year}년</option>)}
-                  </select>
-                )}
-                <Segmented legend={`${name} 상태`} name={id} value={record?.state ?? "none"} options={stateOptions} onChange={(state) => setCourse(id, state)} />
-              </li>
-            );
-          })}
-        </ul>
+        {courseGroups.map((group) => (
+          <div key={group} className="course-group">
+            {courseGroups.length > 1 && <h3>{groups[group]}</h3>}
+            <ul className="course-list">
+              {trackCourseIds(goal.track, group).map((id) => {
+                const { name } = courses[id];
+                const record = records.find(({ courseId }) => courseId === id);
+                return (
+                  <li key={id} data-state={record?.state}>
+                    <div className="course-name">
+                      <strong>{name}</strong>
+                      {id === "ai-sprint-pbl" && sprintRequired && <Badge tone="line">필수</Badge>}
+                      <small>{tracks[goal.track].courses[group]?.[id]}</small>
+                    </div>
+                    {record?.state === "completed" && id !== "ai-sprint-pbl" && (
+                      <select className="control numbers" aria-label={`${name} 수강 학년도`} value={record.academicYear} onChange={(event) => setCourse(id, "completed", Number(event.currentTarget.value))}>
+                        {yearOptions.map((year) => <option key={year} value={year}>{year}년</option>)}
+                      </select>
+                    )}
+                    <Segmented legend={`${name} 상태`} name={id} value={record?.state ?? "none"} options={stateOptions} onChange={(state) => setCourse(id, state)} />
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
       </section>
 
       <section className="requirements" aria-labelledby="requirements-title">
         <h2 id="requirements-title" className="section-title">이수 요건</h2>
         <ul className="checks">
-          {checks.map(({ label, met, value }) => (
-            <li key={label} data-met={met}>
+          {current.best.checks.map(({ id, label, met, value }) => (
+            <li key={id} data-met={met}>
               <span className="check-mark" aria-hidden="true">{met && <Icon name="check" />}</span>
               <span>{label}</span>
               <strong className="numbers">{value}<span className="sr-only">{met ? " 충족" : " 미충족"}</span></strong>
             </li>
           ))}
         </ul>
-        <EvidencePanel key={JSON.stringify(records)} input={{ mode, records }} />
+        <EvidencePanel key={JSON.stringify([goal, records])} input={{ mode, goal, records }} />
       </section>
-    </>
+    </div>
   );
 }

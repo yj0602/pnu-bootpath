@@ -86,16 +86,32 @@ button.course-main:hover strong { text-decoration: underline; text-underline-off
 .commitment > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .commitment p { color: var(--ink-2); font-size: var(--text-s); font-weight: 500; }
 
+/* 목표 — 트랙을 바꾸면 화면의 노선색도 바뀐다. */
+.goal-picker { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 32px; }
+.track-select { position: relative; display: inline-flex; }
+.track-select .line-mark { position: absolute; top: 11px; left: 12px; margin: 0; pointer-events: none; }
+.track-select .control { min-width: 190px; padding-left: 44px; font-weight: 600; }
+
 /* 이수 진단 */
+.routes-section { margin-top: 56px; }
+.routes-section .route-options { margin-top: 16px; }
+.routes-section .route-options button { flex: 0 1 300px; align-content: start; padding-block: 12px; }
+.routes-section .route-options button[aria-pressed=true] { box-shadow: inset 0 0 0 3px var(--line); }
+.routes-section small + strong + small { margin-top: 2px; font-weight: 400; }
+.routes-note { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; margin-top: 14px; color: var(--ink-2); }
+.routes-note .button { padding-inline: 8px; color: var(--detour); }
+.course-group + .course-group { margin-top: 36px; }
+.course-group h3 { padding-bottom: 8px; border-bottom: 3px solid var(--line); font-size: 1.0625rem; font-weight: 600; }
 .progress-headline { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 20px; }
 .progress-headline .hero-lead { margin-top: 8px; }
 .progress-line { margin-top: 48px; }
 .checks { display: flex; flex-wrap: wrap; gap: 10px 36px; margin-top: 16px; }
 .checks li { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-weight: 500; }
+.checks strong { white-space: nowrap; }
 .checks li[data-met=true] { color: var(--ink); }
 .check-mark { display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--track); border-radius: 50%; }
 .check-mark svg { width: 14px; height: 14px; stroke-width: 3.5; }
-.checks li[data-met=true] .check-mark { border-color: var(--line); background: var(--line); }
+.checks li[data-met=true] .check-mark { border-color: var(--line); color: var(--on-line); background: var(--line); }
 .evidence { margin-top: 20px; }
 .evidence .notice { margin-top: 12px; }
 .evidence-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
@@ -126,9 +142,9 @@ button.course-main:hover strong { text-decoration: underline; text-underline-off
 .track-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 28px 24px; margin-top: 24px; }
 .track-list li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px 8px; }
 .track-line { position: relative; grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--line); }
-.track-list li[data-open=true] .track-line::after { content: ""; position: absolute; top: -8px; left: 0; width: 24px; height: 24px; border: 5px solid var(--ink); border-radius: 50%; background: var(--paper); }
+.track-line::after { content: ""; position: absolute; top: -8px; left: 0; width: 24px; height: 24px; border: 5px solid var(--ink); border-radius: 50%; background: var(--paper); }
 .track-list strong { font-size: 1.0625rem; font-weight: 600; }
-.track-list li[data-open=false] strong { color: var(--ink-3); }
+.track-list small { display: block; color: var(--ink-3); font-size: var(--text-s); font-weight: 400; }
 .program-detail { max-width: calc(760px + 2 * var(--gutter)); }
 .back-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink-3); font-weight: 500; }
 .program-detail .page-heading { margin: 8px 0 16px; }
@@ -140,6 +156,14 @@ button.course-main:hover strong { text-decoration: underline; text-underline-off
   .plan-fields select { flex: 1; }
   .route-options { flex-wrap: nowrap; margin-inline: calc(-1 * var(--gutter)); padding: 2px var(--gutter); overflow-x: auto; }
   .route-options button { flex: none; }
+  .goal-picker { margin-bottom: 24px; }
+  .track-select, .track-select .control { width: 100%; }
+  .goal-picker .segmented, .goal-picker .segmented > div { width: 100%; }
+  .goal-picker .segmented label { flex: 1; }
+  .goal-picker .segmented > div { display: flex; }
+  .routes-section { margin-top: 40px; }
+  .routes-section .route-options { flex-direction: column; margin-inline: 0; padding-inline: 0; }
+  .routes-section .route-options button { flex: none; width: 100%; }
 
   .route-map { margin-top: 28px; }
   .route { grid-template-columns: minmax(0, 1fr); padding-top: 0; }

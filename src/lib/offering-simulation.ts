@@ -3,7 +3,7 @@ import { blockedSlotSchema, generateRoadmap, overlaps, roadmapInputSchema } from
 
 export const simulationInputSchema = z.object({
   input: roadmapInputSchema,
-  candidateId: z.string().min(1).max(256),
+  candidateId: z.string().min(1).max(1024),
   offeringId: z.string().min(1).max(80),
   unavailable: blockedSlotSchema.optional(),
 }).strict();

@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
-import { diagnosisCourses, type CourseRecord } from "../lib/diagnosis";
+import { courses } from "../lib/curriculum";
+import type { CourseRecord } from "../lib/diagnosis";
 import { lockReasons, participationLabels, type PlanCommitment } from "../lib/plan-commitments";
 import type { RoadmapResult } from "../lib/roadmap";
 import { roadmapTerms, termIds, weekdayNames, type TermId } from "../lib/roadmap-catalog";
@@ -13,11 +14,11 @@ export type Detour = { plan: RoadmapCandidate; affected: TimelineCourse; cause: 
 export type WhatIf = { disabled: boolean; onTry: (course: TimelineCourse, cause: Detour["cause"]) => void };
 
 export function courseTitle(id: TimelineCourse["courseId"]) {
-  return diagnosisCourses.find(({ id: courseId }) => courseId === id)?.name ?? id;
+  return courses[id].name;
 }
 
 export function courseTime(course: TimelineCourse) {
-  if (!course.meeting) return "시간 미확인";
+  if (!course.meeting) return course.timing === "unknown" ? "개설 시기 미확인" : "시간 미확인";
   const { weekday, start, end } = course.meeting;
   return `${weekdayNames[weekday]} ${start}–${end}`;
 }

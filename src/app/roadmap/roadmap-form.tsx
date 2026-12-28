@@ -4,19 +4,23 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { courseTime, courseTitle, TermBoard, TermBoardSkeleton, type TimelineCourse } from "../../components/term-board";
 import { Badge, Button, Icon, Notice, Segmented } from "../../components/workspace-ui";
+import { GoalPicker } from "../../components/goal-picker";
+import { referenceModels, type ModelId } from "../../lib/completion-models";
+import { trackStyle } from "../../lib/curriculum";
 import { exampleRecords, type CourseRecord } from "../../lib/diagnosis";
-import { readManualRecords, readRoadmapDraft } from "../../lib/diagnosis-storage";
+import { readManualWorkspace, readRoadmapDraft, saveManualGoal, type Workspace } from "../../lib/diagnosis-storage";
+import { defaultGoal, goalModels, sameGoal, type Goal } from "../../lib/goal";
 import { generateRoadmap, roadmapInputSchema, type RoadmapInput, type RoadmapResult } from "../../lib/roadmap";
 import { lockReasons, participationLabels, type PlanCommitment } from "../../lib/plan-commitments";
 import { exampleOfferings, manualOfferings, roadmapTerms, termIds, weekdayNames, type TermId } from "../../lib/roadmap-catalog";
-import { initialPlanningWindow, readRecentRoadmap, rememberRoadmap } from "../../lib/roadmap-view";
+import { initialPlanningWindow, planningWindow, readRecentRoadmap, rememberRoadmap } from "../../lib/roadmap-view";
 import type { CancellationSimulation } from "../../lib/offering-simulation";
 import { DetourPanel } from "./detour-panel";
 import { useDetour } from "./use-detour";
 
 const noPlanMessages = {
-  missing_pbl: "필수 과목인 AI 스프린트 PBL은 여름계절학기에 열려요. 여름을 포함해 보세요.",
-  insufficient_candidates: "이 기간에는 들을 인정 과목이 모자라요. 목표 학기를 늦춰 보세요.",
+  missing_pbl: "중급형 1에 꼭 필요한 AI 스프린트 PBL은 여름계절학기에 열려요. 여름을 포함해 보세요.",
+  insufficient_candidates: "이 기간에는 들을 인정 과목이 모자라요. 시작이나 목표 학기를 넓혀 보세요.",
   credit_limit: "학점 한도를 넘어요. 한도를 높이거나 목표 학기를 늦춰 보세요.",
   time_conflict: "과목 시간이 서로 겹치거나 못 듣는 시간과 겹쳐요. 다른 학기나 시간을 골라 보세요.",
   locked_conflict: "잠긴 과목을 지금 조건에서 유지할 수 없어요. 잠금을 풀거나 조건을 바꿔 주세요.",
@@ -43,6 +47,10 @@ const defaultSettings: Settings = {
   end: "11:00",
 };
 
+function modelName(id: ModelId) {
+  return referenceModels.find((model) => model.id === id)?.name;
+}
+
 async function requestPlan(input: RoadmapInput, signal: AbortSignal, candidateId?: string): Promise<RoadmapResult> {
   const response = await fetch(candidateId ? `/api/plan?candidate=${encodeURIComponent(candidateId)}` : "/api/plan", {
     method: "POST",
@@ -61,6 +69,7 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
 }) {
   const request = useRef<AbortController | null>(null);
   const [records, setRecords] = useState<CourseRecord[] | null>(mode === "demo" && !fromDiagnosis ? [...exampleRecords] : null);
+  const [goal, setGoal] = useState<Goal>(defaultGoal);
   const [loading, setLoading] = useState(mode === "manual" || fromDiagnosis);
   const [settings, setSettings] = useState(defaultSettings);
   const [pending, setPending] = useState(false);
@@ -68,7 +77,7 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
   const [error, setError] = useState("");
   const [result, setResult] = useState(initialResult);
   const [inputUsed, setInputUsed] = useState<RoadmapInput | null>(
-    initialResult ? { mode, records: [...exampleRecords], ...initialPlanningWindow } : null,
+    initialResult ? { mode, goal: defaultGoal, records: [...exampleRecords], ...initialPlanningWindow } : null,
   );
   const [selectedId, setSelectedId] = useState(initialResult?.status === "found" ? initialResult.candidates[0].id : "");
   const [detail, setDetail] = useState<TimelineCourse | null>(null);
@@ -89,13 +98,15 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
     if (mode === "demo" && !fromDiagnosis) return;
     const controller = new AbortController();
     async function restore() {
-      let saved: CourseRecord[] | undefined;
+      let saved: Workspace | undefined;
       try {
         const draft = fromDiagnosis ? readRoadmapDraft(mode) : undefined;
-        saved = draft ?? (mode === "demo" ? [...exampleRecords] : await readManualRecords());
+        saved = draft ?? (mode === "demo" ? { goal: defaultGoal, records: [...exampleRecords] } : await readManualWorkspace());
         if (controller.signal.aborted) return;
-        setRecords(saved);
-        const recent = mode === "manual" ? readRecentRoadmap(saved) : null;
+        setRecords(saved.records);
+        setGoal(saved.goal);
+        setSettings({ ...defaultSettings, targetTerm: planningWindow(saved.goal).targetTerm });
+        const recent = mode === "manual" ? readRecentRoadmap(saved.records, saved.goal) : null;
         if (!recent) return;
         const roadmap = await requestPlan(recent.input, controller.signal, recent.candidateId);
         if (controller.signal.aborted) return;
@@ -131,18 +142,27 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
     setError("");
   }
 
+  function changeGoal(next: Goal) {
+    setGoal(next);
+    update({ targetTerm: planningWindow(next).targetTerm });
+    // The saved goal is only a convenience here. The roadmap itself uses the one on screen.
+    if (mode === "manual") void saveManualGoal(next).catch(() => undefined);
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!records) return;
     const { startTerm, targetTerm, credits, weekday, start, end } = settings;
     const blockedSlot = weekday === "" ? undefined : { weekday: Number(weekday), start, end };
     const action = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
+    // Changes and locks refer to courses of the previous goal.
+    const previous = inputUsed && sameGoal(inputUsed.goal, goal) ? inputUsed : null;
     const input = roadmapInputSchema.safeParse({
-      mode, records, startTerm, targetTerm, creditsPerTerm: Number(credits), blockedSlot,
-      excludedOfferingIds: action === "reset-cancellations" ? undefined : inputUsed?.excludedOfferingIds,
-      simulatedBlocks: action === "reset-schedule" ? undefined : inputUsed?.simulatedBlocks,
-      preserveOfferingIds: action?.startsWith("reset-") ? undefined : inputUsed?.preserveOfferingIds,
-      commitments: inputUsed?.commitments,
+      mode, goal, records, startTerm, targetTerm, creditsPerTerm: Number(credits), blockedSlot,
+      excludedOfferingIds: action === "reset-cancellations" ? undefined : previous?.excludedOfferingIds,
+      simulatedBlocks: action === "reset-schedule" ? undefined : previous?.simulatedBlocks,
+      preserveOfferingIds: action?.startsWith("reset-") ? undefined : previous?.preserveOfferingIds,
+      commitments: previous?.commitments,
     });
     if (!input.success) {
       setError(blockedSlot && start >= end
@@ -215,10 +235,15 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
   const catalog = mode === "demo" ? exampleOfferings : manualOfferings;
   const detailCommitment = inputUsed?.commitments?.find(({ offeringId }) => offeringId === detail?.id);
   const detailLockReasons = lockReasons(detailCommitment);
+  const showModels = new Set(result?.status === "found" ? result.candidates.map(({ modelId }) => modelId) : []).size > 1;
   const settled = !dirty && !pending && !loading;
 
   return (
-    <>
+    <div className="line-color" style={trackStyle(goal.track)}>
+      <fieldset disabled={pending || loading || !records}>
+        <legend className="sr-only">목표</legend>
+        <GoalPicker goal={goal} onChange={changeGoal} />
+      </fieldset>
       <section aria-label="추천 수강 계획" aria-busy={pending || loading}>
         <div className="plan-headline">
           <h2 id="roadmap-result-title" className="headline" tabIndex={-1}>
@@ -228,7 +253,7 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
                   : result?.status === "no_plan" ? "이 조건으로는 이수할 수 없어요"
                     : loading ? "기록을 불러오는 중" : "언제까지 이수할까요?"}
           </h2>
-          {candidate && <p>추가 {candidate.additionalCredits}학점 <Badge>{mode === "demo" ? "예시 시간표" : "개설 확인 전"}</Badge></p>}
+          {candidate && <p>{modelName(candidate.modelId)} · 추가 {candidate.additionalCredits}학점 <Badge>{mode === "demo" ? "예시 시간표" : "개설 확인 전"}</Badge></p>}
         </div>
 
         <form onSubmit={submit} className="plan-form">
@@ -268,6 +293,11 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
               </span>}
               <Button variant={dirty || !result ? "primary" : "secondary"} type="submit">로드맵 만들기</Button>
             </div>
+            {goal.model && goalModels({ track: goal.track, stage: goal.stage }).length > 1 && (
+              <div className="plan-assumptions">
+                <Button onClick={() => changeGoal({ track: goal.track, stage: goal.stage })}>{modelName(goal.model)}만 보기 해제<Icon name="close" /></Button>
+              </div>
+            )}
             {(inputUsed?.excludedOfferingIds?.length || inputUsed?.simulatedBlocks?.length) ? (
               <div className="plan-assumptions">
                 {inputUsed.excludedOfferingIds?.length ? (
@@ -289,9 +319,9 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
         {candidate && result?.status === "found" ? <>
           {result.candidates.length > 1 && (
             <div className="route-options" role="group" aria-label="수강 계획 선택">
-              {result.candidates.map(({ id, completionTerm, terms }, index) => (
+              {result.candidates.map(({ id, modelId, completionTerm, terms }, index) => (
                 <button type="button" key={id} aria-pressed={candidate.id === id} onClick={() => selectCandidate(id)}>
-                  <small>{index === 0 ? "추천" : `대안 ${index}`} · {roadmapTerms[completionTerm]} 이수</small>
+                  <small>{index === 0 ? "추천" : `대안 ${index}`}{showModels && ` · ${modelName(modelId)}`} · {roadmapTerms[completionTerm]} 이수</small>
                   <strong>{terms.flatMap(({ courses }) => courses.map(({ courseId }) => courseTitle(courseId))).join(", ")}</strong>
                 </button>
               ))}
@@ -392,6 +422,6 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
           {detail.sourceUrl && <a className="text-link" href={detail.sourceUrl} target="_blank" rel="noreferrer">참고 자료 ↗</a>}
         </div>}
       </dialog>
-    </>
+    </div>
   );
 }

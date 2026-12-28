@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CompletionTitle, completionHint, JourneyLine } from "../components/journey-line";
+import { CompletionTitle, JourneyLine } from "../components/journey-line";
 import { courseTitle, TermBoard, type Detour, type RoadmapCandidate } from "../components/term-board";
 import { Badge, Button, ButtonLink, Icon, Notice } from "../components/workspace-ui";
-import { diagnose, diagnosisModel, exampleRecords, type CourseRecord } from "../lib/diagnosis";
-import { readManualRecords } from "../lib/diagnosis-storage";
+import { trackStyle } from "../lib/curriculum";
+import { evaluateGoal, exampleRecords, type CourseRecord } from "../lib/diagnosis";
+import { readManualWorkspace } from "../lib/diagnosis-storage";
+import { defaultGoal, goalName, type Goal } from "../lib/goal";
+import { completionHint } from "../lib/journey";
 import type { RoadmapResult } from "../lib/roadmap";
 import { planningYear, roadmapTerms } from "../lib/roadmap-catalog";
 import { readRecentRoadmap } from "../lib/roadmap-view";
@@ -14,6 +17,7 @@ export function HomeWorkspace({ example }: {
   example: { plan: RoadmapCandidate; detour: Detour | null } | null;
 }) {
   const [records, setRecords] = useState<CourseRecord[] | null>(null);
+  const [savedGoal, setGoal] = useState<Goal>(defaultGoal);
   const [plan, setPlan] = useState<RoadmapCandidate | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<"records" | "plan" | null>(null);
@@ -25,12 +29,13 @@ export function HomeWorkspace({ example }: {
     async function restore() {
       let loadedRecords = false;
       try {
-        const saved = await readManualRecords();
+        const saved = await readManualWorkspace();
         if (controller.signal.aborted) return;
-        setRecords(saved);
+        setRecords(saved.records);
+        setGoal(saved.goal);
         loadedRecords = true;
 
-        const recent = readRecentRoadmap(saved);
+        const recent = readRecentRoadmap(saved.records, saved.goal);
         if (!recent) return;
         const response = await fetch(`/api/plan?candidate=${encodeURIComponent(recent.candidateId)}`, {
           method: "POST",
@@ -67,13 +72,15 @@ export function HomeWorkspace({ example }: {
 
   const isNew = records?.length === 0 && !plan;
   const shownRecords = isNew ? [...exampleRecords] : records ?? [];
-  const completed = diagnose({ mode: "manual", records: records ?? [] }).current.satisfied;
+  // The first visit shows the example, which follows its own goal.
+  const goal = isNew ? defaultGoal : savedGoal;
+  const completed = evaluateGoal(goal, (records ?? []).filter(({ state }) => state === "completed")).satisfied;
   const nextCourse = plan?.terms.flatMap(({ id, courses }) => courses.map((course) => ({ term: id, course })))[0];
 
   return (
-    <main id="main" className="page">
+    <main id="main" className="page line-color" style={trackStyle(goal.track)}>
       <section className="hero" aria-busy={loading}>
-        <div><Badge tone="line">{diagnosisModel.track} {diagnosisModel.name}</Badge></div>
+        <div><Badge tone="line">{isNew ? "7개 트랙 · 초급형부터 고급형까지" : goalName(goal)}</Badge></div>
         {loading && !records ? <>
           <span className="sr-only" role="status">내 기록을 불러오는 중</span>
           <span className="skeleton-line skeleton-line--head" aria-hidden="true" />
@@ -85,10 +92,10 @@ export function HomeWorkspace({ example }: {
             <ButtonLink className="button--large" href="/progress?mode=demo">예시로 시작</ButtonLink>
           </div>
         </> : !error || records ? <>
-          <h1><CompletionTitle records={shownRecords} /></h1>
+          <h1><CompletionTitle goal={goal} records={shownRecords} /></h1>
           <p className="hero-lead">{nextCourse && !completed
             ? <>다음은 {planningYear}년 {roadmapTerms[nextCourse.term]} <strong>{courseTitle(nextCourse.course.courseId)}</strong></>
-            : completionHint(shownRecords)}</p>
+            : completionHint(goal, shownRecords)}</p>
           <div className="hero-actions">
             {completed
               ? <a className="button button--primary button--large" href="https://ie.pusan.ac.kr/bbs/ie/182/1490596/artclView.do" target="_blank" rel="noreferrer">이수 신청 안내 ↗</a>
@@ -103,8 +110,8 @@ export function HomeWorkspace({ example }: {
       </section>
 
       {records && <div className="home-line">
-        {isNew && <p className="tagged"><Badge>예시</Badge></p>}
-        <JourneyLine records={shownRecords} plan={isNew ? example?.plan : completed ? null : plan} />
+        {isNew && <p className="tagged"><Badge>예시</Badge><span className="small muted">{goalName(goal)}</span></p>}
+        <JourneyLine goal={goal} records={shownRecords} plan={isNew ? example?.plan : completed ? null : plan} />
       </div>}
 
       {isNew && example?.detour && (

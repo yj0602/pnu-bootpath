@@ -6,7 +6,7 @@ import { lockReasons } from "../../lib/plan-commitments";
 import { roadmapTerms, termIds } from "../../lib/roadmap-catalog";
 
 const blockedReasons = {
-  missing_pbl: "필수 AI 스프린트 PBL을 들을 다른 회차가 없어요.",
+  missing_pbl: "중급형 1에 꼭 필요한 AI 스프린트 PBL을 들을 다른 회차가 없어요.",
   insufficient_candidates: "대신 들을 인정 과목이 없어요. 계획 기간을 넓혀 보세요.",
   credit_limit: "학점 한도 안에 대체 과목이 들어가지 않아요. 한도를 높여 보세요.",
   time_conflict: "대체 과목도 시간이 겹쳐요. 다른 학기까지 넓혀 보세요.",

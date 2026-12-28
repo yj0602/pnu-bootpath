@@ -6,7 +6,7 @@ export type TermId = (typeof termIds)[number];
 export const sources = {
   application: { title: "2026학년도 트랙 이수 신청 안내", detail: "이수모델, 수강연도 기준, 교과형 PBL 목록", url: "https://ie.pusan.ac.kr/bbs/ie/182/1490596/artclView.do" },
   curriculum: { title: "AI융합교육원 부트캠프 교육과정", detail: "트랙별 인정 교과목", url: "https://swedu.pusan.ac.kr/swedu/16181/subview.do" },
-  guide: { title: "부트캠프 트랙 이수 가이드", detail: "학교 자가진단. 트랙별 과목과 이수 모델", url: "https://swcss.pusan.ac.kr/my-page/completion-planner" },
+  guide: { title: "부트캠프 트랙 이수 가이드", detail: "학교 자가진단의 트랙별 과목과 이수 모델", url: "https://swcss.pusan.ac.kr/my-page/completion-planner" },
   cse: { title: "컴퓨터공학전공 2026학년도 교육과정표", detail: "권장 학기와 학점", url: "https://ace.pusan.ac.kr/cse/14274/subview.do" },
   ai: { title: "인공지능전공 2026학년도 교육과정표", detail: "권장 학기와 학점", url: "https://ace.pusan.ac.kr/cse/14275/subview.do" },
   ie: { title: "산업공학과 2026년 교육과정표", detail: "권장 학기와 학점", url: "https://ie.pusan.ac.kr/ie/5843/subview.do" },

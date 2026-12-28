@@ -26,13 +26,13 @@ export default async function RoadmapPage({ searchParams }: {
         <BasisDialog>
           <h3>이 계획의 가정</h3>
           <ul>
-            <li>{completionRule.academicYear}학년도 이수 기준 적용. {planningYear}학년도 규정은 미확인</li>
+            <li>{completionRule.academicYear}학년도 이수 기준을 적용합니다. {planningYear}학년도 규정은 확인되지 않았습니다.</li>
             <li>{mode === "demo"
-              ? "개설 학기와 수업 시간은 시연용 예시"
-              : "개설 학기는 교육과정표의 권장 학기와 지난 모집 기준. 실제 개설과 시간은 확인 필요"}</li>
-            <li>135시간 몰입형은 같은 방학에 다른 PBL과 함께 배치하지 않음. 수강하려면 신청 후 선발 필요</li>
-            <li>학년별 수강 자격은 계산하지 않음. 권장 학년은 이수 진단에 표시</li>
-            <li>수강 중인 과목은 계획 시작 전에 이수한다고 가정</li>
+              ? "개설 학기와 수업 시간은 시연용 예시입니다."
+              : "개설 학기는 교육과정표의 권장 학기와 지난 모집을 기준으로 합니다. 실제 개설과 시간은 확인이 필요합니다."}</li>
+            <li>135시간 몰입형은 같은 방학에 다른 PBL과 함께 배치하지 않습니다. 수강하려면 신청 후 선발되어야 합니다.</li>
+            <li>학년별 수강 자격은 계산하지 않습니다. 권장 학년은 이수 진단에 표시합니다.</li>
+            <li>수강 중인 과목은 계획 시작 전에 이수한다고 가정합니다.</li>
             <li><a className="text-link" href="https://onestop.pusan.ac.kr/page?menuCD=000000000000335" target="_blank" rel="noreferrer">부산대 수강편람 ↗</a><small>실제 개설과 분반 시간표</small></li>
           </ul>
         </BasisDialog>

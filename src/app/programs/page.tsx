@@ -33,7 +33,7 @@ export default function ProgramsPage() {
             const { coursework, condition } = describeReferenceModel(model);
             return <li key={model.name}>{model.name}<small>{coursework}{condition && ` · ${condition}`}</small></li>;
           })}</ul>
-          <p className="small muted">사업설명 PPT PDF 13–14쪽, 부트캠프 브로슈어 10–11쪽, 2026학년도 이수 신청 안내의 이수모델.</p>
+          <p className="small muted">사업설명 PPT PDF 13–14쪽, 부트캠프 브로슈어 10–11쪽, 2026학년도 이수 신청 안내의 이수모델입니다.</p>
         </BasisDialog>
       } />
       <section aria-labelledby="program-title">

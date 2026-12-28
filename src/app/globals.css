@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* 부산대역이 있는 부산 1호선의 주황을 노선색으로 사용한다. 기준은 docs/DESIGN_SYSTEM.md. */
+/* 부산대학교 PNU BLUE(PANTONE 2945C)를 기본 노선색으로 사용한다. 기준은 docs/DESIGN_SYSTEM.md. */
 :root {
   color-scheme: light;
   --ink: #16181d;
@@ -11,10 +11,10 @@
   --rule: #dfe2e7;
   --track: #c9ced6;
 
-  --line: #f06a00;
-  --line-text: #b34700;
-  --line-soft: #fff1e6;
-  --on-line: #16181d;
+  --line: #004c97;
+  --line-text: #004c97;
+  --line-soft: #e6eef7;
+  --on-line: #fff;
   --action: #1560bd;
   --action-soft: #e8f1fc;
   /* 트랙 7색과 겹치지 않도록 우회는 공사 표지판의 검정과 노랑을 쓴다. */

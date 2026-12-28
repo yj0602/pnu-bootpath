@@ -49,7 +49,7 @@ test("생성형 AI 고급형의 이수 모델을 비교하고 고른 모델로 �
   await page.goto("/progress?track=generative-ai&stage=advanced");
   const routes = page.getByRole("group", { name: "이수 모델 선택" });
   await expect(routes.getByRole("button")).toHaveCount(3);
-  await expect(page.getByText(/고급형 1·고급형 4에 필요한 딥러닝 PBL은 2026년 운영 종료/)).toBeVisible();
+  await expect(page.getByText(/고급형 1·고급형 4에 필요한 딥러닝 PBL은 2026년 운영이 종료되었습니다. 이수한 경우 인정됩니다./)).toBeVisible();
   await page.getByRole("link", { name: "로드맵 만들기" }).click();
   await page.getByRole("button", { name: "로드맵 만들기", exact: true }).click();
   const options = page.getByRole("group", { name: "수강 계획 선택" });

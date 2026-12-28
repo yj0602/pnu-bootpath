@@ -37,7 +37,7 @@ export function RouteChoices({ goal, records, onChange }: {
       </div>
       {closed.length > 0 && (
         <p className="routes-note">
-          {closed.join("·")}에 필요한 딥러닝 PBL은 2026년 운영 종료. 이수한 경우 인정.
+          {closed.join("·")}에 필요한 딥러닝 PBL은 2026년 운영이 종료되었습니다. 이수한 경우 인정됩니다.
           {goal.stage === "intermediate" && <Button variant="ghost" onClick={() => onChange({ track: "convergence-ai", stage: "intermediate" })}>융합 AI로 보기</Button>}
         </p>
       )}

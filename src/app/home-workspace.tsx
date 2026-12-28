@@ -78,7 +78,7 @@ export function HomeWorkspace({ example }: {
   const nextCourse = plan?.terms.flatMap(({ id, courses }) => courses.map((course) => ({ term: id, course })))[0];
 
   return (
-    <main id="main" className="page line-color" style={trackStyle(goal.track)}>
+    <main id="main" className="page line-color" style={isNew ? undefined : trackStyle(goal.track)}>
       <section className="hero" aria-busy={loading}>
         <div><Badge tone="line">{isNew ? "7개 트랙 · 초급형부터 고급형까지" : goalName(goal)}</Badge></div>
         {loading && !records ? <>

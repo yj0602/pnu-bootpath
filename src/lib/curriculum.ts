@@ -1,4 +1,4 @@
-import type { Group } from "./completion-models";
+import type { Group, ModelId } from "./completion-models";
 
 export const termIds = ["spring", "summer", "fall", "winter"] as const;
 export type TermId = (typeof termIds)[number];
@@ -113,6 +113,7 @@ const recordedIntensive = { "nvidia-deep-learning-pbl": "2026 여름 운영 종�
 const trackCatalog = {
   "cloud-ai": {
     name: "클라우드 AI", color: "#c2255c", audience: "정보컴퓨터공학부·인공지능전공", finishedIntensiveOnly: true,
+    required: { "intermediate-1": ["computer-algorithms"] },
     courses: {
       introductoryCourse: majorIntroductory,
       intermediateCourse: systemsIntermediate,
@@ -143,6 +144,7 @@ const trackCatalog = {
   },
   "xr": {
     name: "XR·공간컴퓨팅", color: "#0a8080", audience: "정보컴퓨터공학부·인공지능전공", finishedIntensiveOnly: true,
+    required: { "introductory-1": ["ai-programming"] },
     courses: {
       introductoryCourse: majorIntroductory,
       intermediateCourse: { ...sprint, "computer-algorithms": "권장 3-1", "machine-learning": "권장 3-1", "data-mining": "권장 3-2", "deep-learning-programming": "권장 3-2", "visual-computing": "권장 4-1" },
@@ -182,8 +184,9 @@ const trackCatalog = {
 } as const satisfies Record<string, Track>;
 
 export type TrackId = keyof typeof trackCatalog;
+// required: courses the school's completion guide makes mandatory for one model of the track.
 // finishedIntensiveOnly: the 2026 intermediate intensive course counts once finished, but new plans leave it out.
-export type Track = { name: string; color: string; audience: string; finishedIntensiveOnly?: true; courses: TrackCourses };
+export type Track = { name: string; color: string; audience: string; finishedIntensiveOnly?: true; required?: Partial<Record<ModelId, readonly CourseId[]>>; courses: TrackCourses };
 export const tracks: Record<TrackId, Track> = trackCatalog;
 export const trackIds = Object.keys(trackCatalog) as [TrackId, ...TrackId[]];
 

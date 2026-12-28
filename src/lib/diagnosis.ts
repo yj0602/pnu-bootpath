@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { evaluateModelCombination, groupIds, groups, satisfiesPbl, type Group, type Model } from "./completion-models";
 import { courseIds, courses, isClosedGroup, trackCourseIds, type CourseId, type TrackId } from "./curriculum";
-import { defaultGoal, goalModels, goalSchema, type Goal } from "./goal";
+import { defaultGoal, goalModels, goalSchema, requiredCourseIds, type Goal } from "./goal";
 
 export const completionRule = {
   academicYear: 2026,
   sourceCheckedOn: "2026-12-28",
-  version: "bootcamp-2026-v3",
+  version: "bootcamp-2026-v4",
 } as const;
 
 export const planningYear = 2027;
@@ -54,7 +54,7 @@ function yearWeight(group: Group) {
 }
 
 type Usage = { group: Group; need: number; used: EvaluatedRecord[]; openCount: number; unrecorded: CourseId[] };
-type Filled = { usage: Usage[]; pblMet: boolean };
+type Filled = { usage: Usage[]; unmet: number };
 
 // Courses that are not finished yet stay open, except in closed groups where only a known record keeps them open.
 function recordsByGroup(model: Model, trackId: TrackId, records: readonly EvaluatedRecord[], known: readonly EvaluatedRecord[] = records) {
@@ -62,6 +62,7 @@ function recordsByGroup(model: Model, trackId: TrackId, records: readonly Evalua
     const ids = trackCourseIds(trackId, group);
     return {
       group,
+      required: requiredCourseIds(trackId, model).filter((id) => ids.includes(id)),
       need: model.counts[group] ?? 0,
       recorded: records.filter(({ courseId }) => ids.includes(courseId))
         .sort((left, right) => right.academicYear - left.academicYear || left.courseId.localeCompare(right.courseId)),
@@ -78,10 +79,14 @@ function hasPbl(model: Model, usage: readonly Pick<Usage, "group" | "used">[]) {
     used.some(({ courseId }) => satisfiesPbl(model, { group, pbl: courses[courseId].pbl })));
 }
 
-// Newest records first, with an optional course that must be included.
-function takeRecords(recorded: EvaluatedRecord[], count: number, required?: CourseId) {
-  const first = count > 0 ? recorded.find(({ courseId }) => courseId === required) : undefined;
-  return first ? [first, ...recorded.filter((record) => record !== first).slice(0, count - 1)] : recorded.slice(0, count);
+// Newest records first, after the courses that must be included.
+function takeRecords(recorded: EvaluatedRecord[], count: number, required: readonly CourseId[]) {
+  const isRequired = ({ courseId }: EvaluatedRecord) => required.includes(courseId);
+  return [...recorded.filter(isRequired), ...recorded.filter((record) => !isRequired(record))].slice(0, count);
+}
+
+function missingCourses(required: readonly CourseId[], used: readonly EvaluatedRecord[]) {
+  return required.filter((id) => !used.some(({ courseId }) => courseId === id));
 }
 
 function recentYears(usage: readonly Usage[]) {
@@ -99,16 +104,20 @@ function fill(model: Model, byGroup: GroupRecords, keep: readonly number[]): Fil
   const pblRecords = model.pbl ? byGroup.flatMap(({ group, recorded }) => recorded
     .filter(({ courseId }) => satisfiesPbl(model, { group, pbl: courses[courseId].pbl })).map(({ courseId }) => courseId)) : [];
   let fallback: Filled | null = null;
-  for (const required of [undefined, ...pblRecords]) {
-    const usage = byGroup.map(({ group, need, recorded, unrecorded }, index) => ({
-      group, need, unrecorded, used: takeRecords(recorded, keep[index], required), openCount: need - keep[index],
-    }));
+  for (const pbl of [undefined, ...pblRecords]) {
+    const usage = byGroup.map(({ group, need, required, recorded, unrecorded }, index) => {
+      const used = takeRecords(recorded, keep[index], pbl ? [...required, pbl] : required);
+      return { group, need, unrecorded, used, openCount: need - keep[index], missing: missingCourses(required, used) };
+    });
+    // A mandatory course must be among the records used or still possible to take in an open slot.
+    if (usage.some(({ missing, openCount, unrecorded }) => missing.length > openCount || missing.some((id) => !unrecorded.includes(id)))) continue;
+    const unmet = usage.reduce((total, { missing }) => total + missing.length, 0);
     const { recent, required: requiredRecent } = recentYears(usage);
     if (recent < requiredRecent) continue;
-    if (hasPbl(model, usage)) return { usage, pblMet: true };
-    const openPbl = usage.some(({ group, openCount, unrecorded }) => openCount > 0 &&
-      unrecorded.some((id) => satisfiesPbl(model, { group, pbl: courses[id].pbl })));
-    if (openPbl) fallback ??= { usage, pblMet: false };
+    if (hasPbl(model, usage)) return { usage, unmet };
+    const openPbl = usage.some(({ group, openCount, unrecorded, missing }) =>
+      (openCount > missing.length ? unrecorded : missing).some((id) => satisfiesPbl(model, { group, pbl: courses[id].pbl })));
+    if (openPbl) fallback ??= { usage, unmet: unmet + 1 };
   }
   return fallback;
 }
@@ -135,28 +144,26 @@ export function evaluateModel(model: Model, trackId: TrackId, records: readonly 
   let fewest = Infinity;
   for (const keep of keepOptions(byGroup)) {
     const open = byGroup.reduce((total, { need }, index) => total + need - keep[index], 0);
-    if (open > fewest || (open === fewest && best?.pblMet)) continue;
+    if (open > fewest || (open === fewest && best?.unmet === 0)) continue;
     const filled = fill(model, byGroup, keep);
-    if (!filled || (open === fewest && !filled.pblMet)) continue;
+    if (!filled || (open === fewest && best && filled.unmet >= best.unmet)) continue;
     best = filled;
     fewest = open;
   }
 
   // Without a feasible combination, show the closest records so that the unmet rule stays visible.
-  const usage = best?.usage ?? byGroup.map(({ group, need, recorded, unrecorded }) => {
+  const usage = best?.usage ?? byGroup.map(({ group, need, required, recorded, unrecorded }) => {
     const pbl = recorded.find(({ courseId }) => satisfiesPbl(model, { group, pbl: courses[courseId].pbl }));
-    const used = takeRecords(recorded, need, pbl?.courseId);
+    const used = takeRecords(recorded, need, pbl ? [...required, pbl.courseId] : required);
     return { group, need, unrecorded, used, openCount: need - used.length };
   });
   const pblMet = hasPbl(model, usage);
+  const required = requiredCourseIds(trackId, model);
+  const missingIds = missingCourses(required, usage.flatMap(({ used }) => used));
   const open = usage.flatMap(({ group, openCount, unrecorded }) => {
-    const sprint = model.pbl === "aiSprint" && !pblMet && group === "intermediateCourse";
-    // Name a course only when there is no other choice left in its group.
-    return Array.from({ length: openCount }, (_, index) => ({
-      group,
-      courseId: sprint && index === 0 ? "ai-sprint-pbl" as const
-        : unrecorded.length === openCount ? unrecorded[index] : undefined,
-    }));
+    // Name a course only when it is mandatory or there is no other choice left in its group.
+    const named = unrecorded.length === openCount ? unrecorded : missingIds.filter((id) => unrecorded.includes(id));
+    return Array.from({ length: openCount }, (_, index) => ({ group, courseId: named[index] as CourseId | undefined }));
   });
   const used = usage.flatMap(({ group, used }) => used.map(({ courseId }) => ({ id: courseId, group, pbl: courses[courseId].pbl })));
   const takenYears = recentYears(usage.map((item) => ({ ...item, openCount: 0 })));
@@ -169,8 +176,12 @@ export function evaluateModel(model: Model, trackId: TrackId, records: readonly 
     ...usage.map(({ group, need, used }) => ({
       id: group as string, label: `${groups[group]} ${need}과목`, met: used.length === need, value: `${used.length}/${need}`,
     })),
-    ...(model.pbl ? [{
-      id: "pbl", label: model.pbl === "aiSprint" ? "AI 스프린트 PBL 포함" : "교과형 PBL 1과목 포함", met: pblMet, value: pblMet ? "완료" : "필요",
+    ...required.map((id) => {
+      const met = !missingIds.includes(id);
+      return { id: id as string, label: `${courses[id].name} 포함`, met, value: met ? "완료" : "필요" };
+    }),
+    ...(model.pbl === "advancedCourse" ? [{
+      id: "pbl", label: "고급 교과형 PBL 1과목 포함", met: pblMet, value: pblMet ? "완료" : "필요",
     }] : []),
     singleCourse ? {
       id: "recent", met: recentMet, label: `${ruleYear}년 이후 수강`, value: recentMet ? "완료" : "필요",
@@ -183,12 +194,13 @@ export function evaluateModel(model: Model, trackId: TrackId, records: readonly 
 
   return {
     modelId: model.id,
-    satisfied: countsMet && combinationPblMet && recentMet,
+    satisfied: countsMet && combinationPblMet && missingIds.length === 0 && recentMet,
     feasible: best !== null,
     // The model needs a course that is not offered to this track and is not on record either.
     closed: byGroup.some(({ group, recorded, unrecorded }) => isClosedGroup(trackId, group) && !recorded.length && !unrecorded.length),
     remaining: open.length,
     needsPbl: Boolean(model.pbl) && !pblMet,
+    missingIds,
     selectedIds: used.map(({ id }) => id),
     open,
     checks,

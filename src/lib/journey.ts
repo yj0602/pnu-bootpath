@@ -1,5 +1,5 @@
 import { groups, referenceModels, type Group, type ModelId } from "./completion-models";
-import type { CourseId, TermId } from "./curriculum";
+import { courses, type CourseId, type TermId } from "./curriculum";
 import { evaluateGoal, planningYear, type CourseRecord } from "./diagnosis";
 import type { Goal } from "./goal";
 
@@ -50,9 +50,8 @@ export function completionHint(goal: Goal, records: readonly CourseRecord[]) {
   if (satisfied) return "수강 중·예정 과목까지 마치면 충족 예상";
   if (!best.feasible) return moreRecent;
   const model = referenceModels.find(({ id }) => id === best.modelId);
-  if (best.needsPbl) return model?.pbl === "aiSprint"
-    ? `${model.name} 필수 과목: AI 스프린트 PBL`
-    : "교과형 PBL 1과목 이상 필요";
+  if (best.missingIds.length) return `${model?.name} 필수 과목: ${best.missingIds.map((id) => courses[id].name).join(", ")}`;
+  if (best.needsPbl) return "고급 교과형 PBL 1과목 이상 필요";
   if (routes.filter(({ closed }) => !closed).length > 1) return `${model?.name} 기준`;
   const openGroups = [...new Set(best.open.map(({ group }) => groups[group]))];
   return `남은 과목: ${openGroups.join(", ")}`;

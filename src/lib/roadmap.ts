@@ -2,7 +2,7 @@ import { z } from "zod";
 import { groupIds, type Model, type ModelId } from "./completion-models";
 import { isClosedGroup, trackCourseIds } from "./curriculum";
 import { completesModel, completionRule, diagnosisInputSchema, evaluateGoal } from "./diagnosis";
-import { goalModels } from "./goal";
+import { goalModels, requiredCourseIds } from "./goal";
 import { commitmentSchema, lockReasons } from "./plan-commitments";
 import {
   exampleOfferings,
@@ -209,9 +209,11 @@ export function generateRoadmap(input: RoadmapInput, includeCandidateId?: string
   if (locked.length && generateRoadmap({ ...input, commitments: [] }).status !== "no_plan") {
     return { ...context, status: "no_plan", reason: "locked_conflict", conflicts: locked } as const;
   }
-  const missingPbl = assumedBaseline.routes.every(({ closed, modelId }) => closed || modelId === "intermediate-1") && !existingIds.has("ai-sprint-pbl") &&
-    !eligible.some(({ courseId }) => courseId === "ai-sprint-pbl");
-  const reason = missingPbl ? "missing_pbl"
+  // Mandatory courses that neither the records nor the chosen terms can provide, when every open route needs one.
+  const missingRequired = models.filter(({ id }) => !assumedBaseline.routes.some(({ modelId, closed }) => modelId === id && closed))
+    .map((model) => requiredCourseIds(goal.track, model).filter((id) => !existingIds.has(id) && !eligible.some(({ courseId }) => courseId === id)));
+  const blocked = missingRequired.length > 0 && missingRequired.every(({ length }) => length > 0);
+  const reason = blocked ? missingRequired[0].includes("ai-sprint-pbl") ? "missing_pbl" : "missing_course"
     : !hasCourseworkPath ? "insufficient_candidates"
       : !hasCreditPath ? "credit_limit"
         : "time_conflict";

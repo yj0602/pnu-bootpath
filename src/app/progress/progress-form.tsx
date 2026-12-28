@@ -8,7 +8,7 @@ import { groupIds, groups } from "../../lib/completion-models";
 import { courses, trackCourseIds, trackStyle, tracks, type CourseId } from "../../lib/curriculum";
 import { completionRule, diagnose, planningYear, type CourseRecord, type DiagnosisInput } from "../../lib/diagnosis";
 import { readManualWorkspace, saveManualGoal, saveManualWorkspace, saveRoadmapDraft } from "../../lib/diagnosis-storage";
-import { defaultGoal, goalModels, type Goal } from "../../lib/goal";
+import { defaultGoal, goalModels, requiredCourseIds, type Goal } from "../../lib/goal";
 import { completionHint } from "../../lib/journey";
 import { EvidencePanel } from "./evidence-panel";
 import { RouteChoices } from "./route-choices";
@@ -92,7 +92,8 @@ export function ProgressForm({ mode, requestedGoal, initialRecords }: {
 
   const { current } = diagnose({ mode, goal, records });
   const models = goalModels(goal);
-  const sprintRequired = current.routes.every(({ closed, modelId }) => closed || modelId === "intermediate-1");
+  const openModels = models.filter(({ id }) => current.routes.some(({ closed, modelId }) => modelId === id && !closed));
+  const isRequired = (id: CourseId) => openModels.length > 0 && openModels.every((model) => requiredCourseIds(goal.track, model).includes(id));
   const courseGroups = groupIds.filter((group) => models.some(({ counts }) => counts[group]));
 
   return (
@@ -134,7 +135,7 @@ export function ProgressForm({ mode, requestedGoal, initialRecords }: {
                   <li key={id} data-state={record?.state}>
                     <div className="course-name">
                       <strong>{name}</strong>
-                      {id === "ai-sprint-pbl" && sprintRequired && <Badge tone="line">필수</Badge>}
+                      {isRequired(id) && <Badge tone="line">필수</Badge>}
                       <small>{tracks[goal.track].courses[group]?.[id]}</small>
                     </div>
                     {record?.state === "completed" && id !== "ai-sprint-pbl" && (

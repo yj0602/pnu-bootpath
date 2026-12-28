@@ -22,7 +22,7 @@ test("모바일에서 과거 모집을 비교하고 클라우드 AI 진단의 �
   await page.getByRole("link", { name: "프로그램", exact: true }).click();
   await expect(page.getByText("모집 종료", { exact: true })).toHaveCount(5);
   await page.getByRole("button", { name: "기준·출처" }).click();
-  await expect(page.getByText(/선택한 중·고급 교과형 6과목/)).toBeVisible();
+  await expect(page.getByText(/고급 교과형 3과목에 교과형 PBL 포함/)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.keyboard.press("Escape");
   await page.getByRole("link", { name: /AI 스프린트 PBL/ }).click();

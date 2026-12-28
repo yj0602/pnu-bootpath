@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { POST } from "../app/api/diagnose/route";
-import { trackCourseIds, trackIds, type CourseId } from "./curriculum";
+import { courses, trackCourseIds, trackIds, type CourseId } from "./curriculum";
 import { diagnose, diagnosisInputSchema, evaluateGoal, exampleRecords, type CourseRecord } from "./diagnosis";
 import { changeGoal, defaultGoal, goalFromQuery, goalSchema, trackModels, trackStages, type Goal } from "./goal";
 
@@ -51,7 +51,7 @@ describe("중급형 1", () => {
       completed("machine-learning"), completed("ai-sprint-pbl"), completed("data-mining"),
     ];
     const result = current(intermediate, records);
-    expect(result).toMatchObject({ satisfied: true, best: { selectedIds: ["ai-sprint-pbl", "data-mining", "machine-learning"] } });
+    expect(result).toMatchObject({ satisfied: true, best: { selectedIds: ["ai-sprint-pbl", "computer-algorithms", "data-mining"] } });
     expect(current(intermediate, [...records].reverse())).toEqual(result);
   });
 });
@@ -84,6 +84,50 @@ describe("AI 스프린트 PBL 없이 이수하는 경우", () => {
       .map((id) => completed(id));
     expect(current(xr, withoutPbl).best).toMatchObject({ satisfied: false, remaining: 1, needsPbl: true });
     expect(current(xr, [...withoutPbl, completed("capstone-design")]).satisfied).toBe(true);
+  });
+});
+
+describe("학교 이수 가이드의 트랙별 필수 과목", () => {
+  const withoutAlgorithms = [completed("ai-sprint-pbl"), completed("computer-networks"), completed("machine-learning")];
+
+  it("클라우드 AI 중급형 1에는 컴퓨터알고리즘이 있어야 하고 다른 트랙에는 없어도 된다", () => {
+    expect(current(intermediate, withoutAlgorithms)).toMatchObject({
+      satisfied: false, best: { remaining: 1, missingIds: ["computer-algorithms"], open: [{ courseId: "computer-algorithms" }] },
+    });
+    expect(current(intermediate, [...withoutAlgorithms, completed("computer-algorithms", 2025)]).satisfied).toBe(true);
+    expect(current({ track: "physical-ai", stage: "intermediate" }, withoutAlgorithms).satisfied).toBe(true);
+    expect(current(intermediate, []).best.open.map(({ courseId }) => courseId)).toEqual(["ai-sprint-pbl", "computer-algorithms", undefined]);
+  });
+
+  it("고급형 3에는 컴퓨터알고리즘을 요구하지 않는다", () => {
+    expect(current(cloudAdvanced, [
+      completed("intro-ai"), completed("computer-networks"), completed("machine-learning"), completed("data-mining"), completed("cloud-ai-pbl"),
+    ]).satisfied).toBe(true);
+  });
+
+  it("XR 초급형은 AI프로그래밍만 인정하고 고급형의 초급 과목은 둘 다 인정한다", () => {
+    const xr: Goal = { track: "xr", stage: "introductory" };
+    expect(current(xr, [completed("intro-ai")])).toMatchObject({ satisfied: false, best: { remaining: 1, missingIds: ["ai-programming"] } });
+    expect(current(xr, [completed("ai-programming")]).satisfied).toBe(true);
+    expect(current({ track: "cloud-ai", stage: "introductory" }, [completed("intro-ai")]).satisfied).toBe(true);
+    expect(current({ track: "xr", stage: "advanced" }, [completed("intro-ai"), completed("nvidia-deep-learning-pbl"), completed("xr-pbl")]).satisfied).toBe(true);
+  });
+
+  it("고급형 5의 PBL은 가이드에 적힌 고급 교과형 과목이다", () => {
+    const listed = Object.fromEntries(trackIds.filter((id) => id !== "convergence-ai")
+      .map((id) => [id, trackCourseIds(id, "advancedCourse").filter((courseId) => courses[courseId].pbl).sort()]));
+    expect(listed).toEqual({
+      "cloud-ai": ["embedded-systems", "iot-platform"],
+      "physical-ai": ["embedded-systems", "iot-platform"],
+      "generative-ai": ["capstone-design"],
+      "xr": ["capstone-design"],
+      "security-ai": ["capstone-design"],
+      "industrial-ai": ["ie-deep-learning", "ie-reinforcement-learning", "smart-manufacturing"],
+    });
+    expect(current({ ...cloudAdvanced, model: "advanced-5" }, [
+      completed("intro-ai"), completed("ai-sprint-pbl"), completed("computer-algorithms"), completed("machine-learning"),
+      completed("cloud-computing"), completed("quantum-computing"),
+    ]).best).toMatchObject({ satisfied: false, remaining: 1, needsPbl: true });
   });
 });
 

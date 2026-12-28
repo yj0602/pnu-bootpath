@@ -25,8 +25,8 @@ export type Model = {
   stage: Stage;
   name: string;
   counts: Partial<Record<Group, number>>;
-  // aiSprint: AI Sprint PBL itself. selectedCourse: any course-type PBL among the chosen courses.
-  pbl?: "aiSprint" | "selectedCourse";
+  // aiSprint: AI Sprint PBL itself. advancedCourse: a course-type PBL among the advanced courses.
+  pbl?: "aiSprint" | "advancedCourse";
   recommended?: true;
 };
 type MappedCourse = { id: string; group: Group; pbl?: "aiSprint" | "other" };
@@ -39,7 +39,7 @@ export const referenceModels: readonly Model[] = [
   { id: "advanced-2", stage: "advanced", name: "고급형 2", counts: { introductoryCourse: 1, advancedCourse: 3, advancedIntensive: 1 }, recommended: true },
   { id: "advanced-3", stage: "advanced", name: "고급형 3", counts: { introductoryCourse: 1, intermediateCourse: 3, advancedIntensive: 1 }, recommended: true },
   { id: "advanced-4", stage: "advanced", name: "고급형 4", counts: { introductoryCourse: 1, intermediateIntensive: 1, advancedCourse: 3 } },
-  { id: "advanced-5", stage: "advanced", name: "고급형 5", counts: { introductoryCourse: 1, intermediateCourse: 3, advancedCourse: 3 }, pbl: "selectedCourse" },
+  { id: "advanced-5", stage: "advanced", name: "고급형 5", counts: { introductoryCourse: 1, intermediateCourse: 3, advancedCourse: 3 }, pbl: "advancedCourse" },
 ];
 
 // Check one combination of mapped courses. The caller verifies track and academic year.
@@ -54,7 +54,7 @@ export function evaluateModelCombination(model: Model, courses: readonly MappedC
 
 export function satisfiesPbl({ pbl: rule }: Model, { group, pbl }: Pick<MappedCourse, "group" | "pbl">) {
   if (rule === "aiSprint") return group === "intermediateCourse" && pbl === "aiSprint";
-  return rule === "selectedCourse" && (group === "intermediateCourse" || group === "advancedCourse") && Boolean(pbl);
+  return rule === "advancedCourse" && group === "advancedCourse" && Boolean(pbl);
 }
 
 const shortGroups: Record<Group, string> = {
@@ -69,6 +69,6 @@ export function summarizeModel({ counts }: Model) {
 export function describeReferenceModel({ counts, pbl }: Model) {
   const coursework = groupIds.flatMap((group) => counts[group] ? [`${groups[group]} ${counts[group]}과목`] : []);
   const condition = pbl === "aiSprint" ? "3과목에 AI 스프린트 PBL 포함"
-    : pbl === "selectedCourse" ? "선택한 중·고급 교과형 6과목에 교과형 PBL 포함" : "";
+    : pbl === "advancedCourse" ? "고급 교과형 3과목에 교과형 PBL 포함" : "";
   return { coursework: coursework.join(" + "), condition };
 }

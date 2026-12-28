@@ -11,9 +11,11 @@ it("고급형 3의 중급 교과형 묶음에 스프린트 PBL 조건을 적용�
   expect(evaluateModelCombination(referenceModels[1], intermediate)).toEqual({ countsMet: true, pblMet: false });
 });
 
-it("고급형 5는 선택된 중·고급 교과형 PBL만 인정하고 중복 기록을 차단한다", () => {
+it("고급형 5는 고급 교과형 PBL만 인정하고 중복 기록을 차단한다", () => {
   const coursework = [...intermediate, ...advanced];
   expect(evaluateModelCombination(referenceModels[7], [{ ...beginner, pbl: "other" }, ...coursework])).toEqual({ countsMet: true, pblMet: false });
+  const sprintOnly = coursework.map((course) => course.id === "mid1" ? { ...course, pbl: "aiSprint" as const } : course);
+  expect(evaluateModelCombination(referenceModels[7], [beginner, ...sprintOnly]).pblMet).toBe(false);
   const recognized = coursework.map((course) => course.id === "adv1" ? { ...course, pbl: "other" as const } : course);
   expect(evaluateModelCombination(referenceModels[7], [beginner, ...recognized])).toEqual({ countsMet: true, pblMet: true });
   expect(evaluateModelCombination(referenceModels[7], [beginner, ...recognized.slice(0, 5), recognized[4]]).countsMet).toBe(false);

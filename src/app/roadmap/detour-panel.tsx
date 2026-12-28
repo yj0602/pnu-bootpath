@@ -7,6 +7,7 @@ import { roadmapTerms, termIds } from "../../lib/roadmap-catalog";
 
 const blockedReasons = {
   missing_pbl: "중급형 1 필수 과목인 AI 스프린트 PBL의 다른 회차가 없습니다.",
+  missing_course: "필수 과목이라 대체할 수 없고, 계획 기간에 다른 회차가 없습니다.",
   insufficient_candidates: "대체할 인정 과목이 없습니다. 계획 기간을 넓히세요.",
   credit_limit: "대체 과목을 넣으면 학점 한도를 초과합니다. 한도를 높이세요.",
   time_conflict: "대체 과목도 시간이 겹칩니다. 계획 기간을 넓히세요.",

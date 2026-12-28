@@ -28,7 +28,7 @@ export function BasisDialog({ children }: { children?: ReactNode }) {
             <div><dt>수강 연도</dt><dd>이수에 쓰는 과목의 절반 이상을 2026년 이후에 수강. 몰입형 1과목은 3과목으로 계산</dd></div>
             <div><dt>트랙</dt><dd>선택한 트랙의 인정 과목만 계산. 공통 과목은 여러 트랙에서 인정</dd></div>
             <div><dt>중급 몰입형</dt><dd>딥러닝 PBL은 모든 트랙에서 인정. 2026년 운영이 끝나 전공·산업 트랙의 새 계획에서는 제외</dd></div>
-            <div><dt>확인 필요</dt><dd>고급형 5의 교과형 PBL로 AI 스프린트 PBL도 인정되는지. 학교 이수 가이드는 고급 교과형 PBL만 표시</dd></div>
+            <div><dt>필수 과목</dt><dd>중급형 1은 AI 스프린트 PBL, 클라우드 AI는 컴퓨터알고리즘도 필수. XR·공간컴퓨팅 초급형은 AI프로그래밍. 고급형 5는 고급 교과형 PBL 1과목. 학교 이수 가이드 기준</dd></div>
             <div><dt>이수 승인</dt><dd>입력한 기록으로 계산한 결과이며 공식 승인이 아님</dd></div>
           </dl>
           {children}

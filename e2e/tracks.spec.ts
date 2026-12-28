@@ -32,6 +32,8 @@ test("클라우드 AI에서 이수한 딥러닝 PBL로 중급형 2를 채운다"
   await page.goto("/progress");
   const routes = page.getByRole("group", { name: "이수 모델 선택" });
   await expect(routes.getByRole("button")).toHaveCount(1);
+  await expect(routes.getByText("필수: AI 스프린트 PBL, 컴퓨터알고리즘")).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "컴퓨터알고리즘" }).getByText("필수", { exact: true }).last()).toBeVisible();
   await page.getByRole("group", { name: "NVIDIA 딥러닝 PBL 상태" }).getByRole("radio", { name: "완료" }).check();
   await expect(page.getByRole("heading", { name: "이수 요건 충족" })).toBeVisible();
   await expect(routes.getByRole("button", { name: /중급형 2 · 충족/ })).toHaveAttribute("aria-pressed", "true");

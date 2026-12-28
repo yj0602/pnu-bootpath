@@ -1,6 +1,7 @@
 import { referenceModels, summarizeModel } from "../../lib/completion-models";
 import { evaluateGoal, type CourseRecord } from "../../lib/diagnosis";
-import type { Goal } from "../../lib/goal";
+import { courses } from "../../lib/curriculum";
+import { requiredCourseIds, type Goal } from "../../lib/goal";
 import { Button } from "../../components/workspace-ui";
 
 // Every way to complete the stage. Picking one limits the diagnosis and the roadmap to it.
@@ -23,11 +24,13 @@ export function RouteChoices({ goal, records, onChange }: {
       <div className="route-options" role="group" aria-label="이수 모델 선택">
         {shown.map((route) => {
           const model = referenceModels.find(({ id }) => id === route.modelId) ?? referenceModels[0];
+          const required = requiredCourseIds(goal.track, model);
           return (
             <button type="button" key={model.id} aria-pressed={selected === model.id} onClick={() => onChange({ ...goal, model: goal.model === model.id ? undefined : model.id })}>
               <small>{model.name} · {route.closed ? "2026년 운영 종료" : !route.feasible ? "현재 기록으로 불가" : route.remaining ? `${route.remaining}과목 남음` : "충족"}</small>
               <strong>{summarizeModel(model)}</strong>
-              {model.pbl && <small>{model.pbl === "aiSprint" ? "AI 스프린트 PBL 포함" : "교과형 PBL 1과목 포함"}</small>}
+              {required.length > 0 && <small>필수: {required.map((id) => courses[id].name).join(", ")}</small>}
+              {model.pbl === "advancedCourse" && <small>고급 교과형 PBL 1과목 포함</small>}
             </button>
           );
         })}

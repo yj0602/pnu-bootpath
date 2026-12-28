@@ -64,7 +64,9 @@ describe("학기별 로드맵", () => {
     expect(generateRoadmap({ ...example, records: [], targetTerm: "spring" })).toMatchObject({
       status: "no_plan", reason: "missing_pbl",
     });
-    expect(generateRoadmap({ ...example, records: [completedPbl], startTerm: "summer", targetTerm: "summer" })).toMatchObject({
+    const summer: RoadmapInput = { ...example, records: [completedPbl], startTerm: "summer", targetTerm: "summer" };
+    expect(generateRoadmap(summer)).toMatchObject({ status: "no_plan", reason: "missing_course" });
+    expect(generateRoadmap({ ...summer, goal: { track: "physical-ai", stage: "intermediate" } })).toMatchObject({
       status: "no_plan", reason: "insufficient_candidates",
     });
     expect(generateRoadmap({ ...example, creditsPerTerm: 2 })).toMatchObject({
@@ -124,6 +126,16 @@ describe("모든 트랙의 로드맵", () => {
           if (id === "summer" || id === "winter") expect(courses.some(({ fullTime }) => fullTime) ? courses.length : 1, name).toBe(1);
         }
       }
+    }
+  });
+
+  it("클라우드 AI 중급형과 XR 초급형 계획에는 필수 과목이 항상 들어간다", () => {
+    for (const [goal, required] of [
+      [{ track: "cloud-ai", stage: "intermediate" }, "computer-algorithms"], [{ track: "xr", stage: "introductory" }, "ai-programming"],
+    ] as const) {
+      const result = generateRoadmap({ mode: "manual", goal, records: [], startTerm: "spring", targetTerm: "winter", creditsPerTerm: 12 });
+      if (result.status !== "found") throw new Error("로드맵이 필요합니다.");
+      expect(result.candidates.every(({ terms }) => terms.some(({ courses }) => courses.some(({ courseId }) => courseId === required)))).toBe(true);
     }
   });
 

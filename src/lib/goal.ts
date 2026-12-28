@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { groupIds, modelIds, referenceModels, stageIds, stages, type Model, type ModelId, type Stage } from "./completion-models";
-import { trackCourseIds, trackIds, tracks, type TrackId } from "./curriculum";
+import { trackCourseIds, trackIds, tracks, type CourseId, type TrackId } from "./curriculum";
 
 // The track lists enough approved courses for every group of the model.
 function hasCourses(trackId: TrackId, { counts }: Model) {
@@ -9,6 +9,11 @@ function hasCourses(trackId: TrackId, { counts }: Model) {
 
 export function trackModels(trackId: TrackId, stage: Stage) {
   return referenceModels.filter((model) => model.stage === stage && hasCourses(trackId, model));
+}
+
+// Courses that every combination of the model must contain, whichever others are chosen.
+export function requiredCourseIds(trackId: TrackId, model: Model): readonly CourseId[] {
+  return [...(model.pbl === "aiSprint" ? ["ai-sprint-pbl" as const] : []), ...(tracks[trackId].required?.[model.id] ?? [])];
 }
 
 export function trackStages(trackId: TrackId) {

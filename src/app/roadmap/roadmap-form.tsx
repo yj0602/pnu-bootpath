@@ -20,6 +20,7 @@ import { useDetour } from "./use-detour";
 
 const noPlanMessages = {
   missing_pbl: "중급형 1 필수 과목인 AI 스프린트 PBL은 여름계절학기 후보입니다. 기간에 여름을 포함하세요.",
+  missing_course: "필수 과목을 수강할 학기가 기간에 없습니다. 시작 학기나 목표 학기를 넓히세요.",
   insufficient_candidates: "기간 안에 수강할 인정 과목이 부족합니다. 시작 학기나 목표 학기를 넓히세요.",
   credit_limit: "학점 한도를 초과합니다. 한도를 높이거나 목표 학기를 늦추세요.",
   time_conflict: "과목끼리 겹치거나 못 듣는 시간과 겹칩니다. 학기나 시간을 바꾸세요.",

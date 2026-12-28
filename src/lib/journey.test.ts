@@ -59,7 +59,7 @@ describe("journeyStops", () => {
 });
 
 it("스프린트 안내는 중급형 1에서만 나온다", () => {
-  expect(completionHint(defaultGoal, [])).toContain("AI 스프린트 PBL");
+  expect(completionHint(defaultGoal, [])).toBe("중급형 1 필수 과목: AI 스프린트 PBL, 컴퓨터알고리즘");
   expect(completionHint({ track: "convergence-ai", stage: "intermediate" }, [])).not.toContain("스프린트");
   expect(completionHint({ track: "cloud-ai", stage: "advanced" }, [])).not.toContain("스프린트");
   expect(completionHint({ track: "cloud-ai", stage: "advanced", model: "advanced-5" }, [])).toContain("교과형 PBL");

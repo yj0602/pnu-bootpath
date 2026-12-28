@@ -24,10 +24,10 @@ test("빠른 이동을 키보드로 열고 닫거나 검색 결과를 실행할 
 test("로드맵 상세를 닫으면 과목 행에 포커스가 돌아오고 갱신 오류 시 이전 결과를 보존한다", async ({ page }) => {
   await page.goto("/roadmap?mode=demo");
   const board = page.getByRole("list", { name: "학기별 과목 배치" });
-  const course = board.getByRole("button", { name: /컴퓨터네트워크/ });
+  const course = board.getByRole("button", { name: /^컴퓨터네트워크/ });
   await course.click();
   const detail = page.getByRole("dialog", { name: "컴퓨터네트워크" });
-  await expect(detail.getByText("배치 학기")).toBeVisible();
+  await expect(detail.getByText("예시 시간")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(detail).not.toBeVisible();
   await expect(course).toBeFocused();
@@ -42,32 +42,31 @@ test("로드맵 상세를 닫으면 과목 행에 포커스가 돌아오고 갱�
   });
 
   await page.getByLabel("목표 학기").selectOption("spring");
-  await expect(page.getByText(/이전 조건으로 만든 계획/)).toBeVisible();
-  await page.getByRole("button", { name: "로드맵 생성", exact: true }).click();
+  await expect(page.getByText(/조건이 바뀌었어요/)).toBeVisible();
+  await page.getByRole("button", { name: "로드맵 만들기", exact: true }).click();
   try {
-    await expect(page.getByRole("status").getByText(/추천 과목과 학기 배치를 계산/)).toBeVisible();
+    await expect(page.getByRole("status").getByText(/새 노선을 계산/)).toBeVisible();
     await expect(board.getByText("컴퓨터네트워크")).toBeVisible();
   } finally {
     gate.resolve();
   }
-  await expect(page.getByRole("alert").filter({ hasText: "로드맵 생성에 실패했습니다" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "로드맵을 만들지 못했어요" })).toBeVisible();
   await expect(board.getByRole("heading")).toHaveCount(3);
-  await page.getByRole("button", { name: "로드맵 생성", exact: true }).click();
+  await page.getByRole("button", { name: "로드맵 만들기", exact: true }).click();
   await expect(board.getByRole("heading")).toHaveCount(1);
 });
 
 test("홈에서 최근 내 로드맵을 다시 열 수 있다", async ({ page }) => {
   await page.goto("/progress");
-  await page.getByLabel("AI 스프린트 PBL 상태").selectOption("completed");
-  await page.getByLabel("컴퓨터알고리즘 상태").selectOption("completed");
-  await page.getByRole("button", { name: "이수 요건 확인" }).click();
-  await expect(page.getByText("이 브라우저에 입력 기록을 저장했습니다.")).toBeVisible();
+  await page.getByRole("group", { name: "AI 스프린트 PBL 상태" }).getByRole("radio", { name: "완료" }).check();
+  await page.getByRole("group", { name: "컴퓨터알고리즘 상태" }).getByRole("radio", { name: "완료" }).check();
+  await expect(page.getByText("이 브라우저에 저장됨")).toBeVisible();
   await page.getByRole("link", { name: "로드맵 만들기" }).click();
   await page.getByLabel("목표 학기").selectOption("spring");
-  await page.getByRole("button", { name: "로드맵 생성" }).click();
+  await page.getByRole("button", { name: "로드맵 만들기" }).click();
   await expect(page.getByRole("list", { name: "학기별 과목 배치" }).getByText("머신러닝")).toBeVisible();
 
-  await page.getByRole("link", { name: "내 계획", exact: true }).click();
+  await page.getByRole("link", { name: "홈", exact: true }).click();
   await expect(page.getByRole("list", { name: "학기별 과목 배치" }).getByText("머신러닝")).toBeVisible();
   await page.getByRole("link", { name: "로드맵 열기" }).click();
   await expect(page.getByLabel("목표 학기")).toHaveValue("spring");
@@ -77,7 +76,7 @@ test("첫 계획 요청 동안에만 스켈레톤을 표시하고 움직임 줄�
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/roadmap");
   const result = page.getByRole("region", { name: "추천 수강 계획" });
-  const skeleton = result.locator(".term-board--skeleton");
+  const skeleton = result.locator(".route--skeleton");
   await expect(skeleton).toHaveCount(0);
 
   const gate = Promise.withResolvers<void>();
@@ -85,7 +84,7 @@ test("첫 계획 요청 동안에만 스켈레톤을 표시하고 움직임 줄�
     await gate.promise;
     await route.continue();
   });
-  await page.getByRole("button", { name: "로드맵 생성", exact: true }).click();
+  await page.getByRole("button", { name: "로드맵 만들기", exact: true }).click();
   try {
     await expect(skeleton).toBeVisible();
     await expect(skeleton).toHaveAttribute("aria-hidden", "true");

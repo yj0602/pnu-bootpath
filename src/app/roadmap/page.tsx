@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BasisDialog } from "../../components/basis-dialog";
 import { ModeNav, PageHeading } from "../../components/workspace-ui";
 import { diagnosisModel, exampleRecords } from "../../lib/diagnosis";
 import { generateRoadmap } from "../../lib/roadmap";
@@ -6,7 +7,7 @@ import { planningYear } from "../../lib/roadmap-catalog";
 import { initialPlanningWindow } from "../../lib/roadmap-view";
 import { RoadmapForm } from "./roadmap-form";
 
-export const metadata: Metadata = { title: "학기별 로드맵" };
+export const metadata: Metadata = { title: "로드맵" };
 
 export default async function RoadmapPage({ searchParams }: {
   searchParams: Promise<{ mode?: string | string[]; source?: string | string[] }>;
@@ -19,12 +20,20 @@ export default async function RoadmapPage({ searchParams }: {
     : null;
 
   return (
-    <main id="main" className="workspace">
-      <PageHeading title="학기별 로드맵" subtitle={`${diagnosisModel.track} · ${diagnosisModel.name}`} />
-      <div className="context-toolbar">
-        <ModeNav route="/roadmap" mode={mode} />
-        <span className="context-meta">{planningYear}학년도 · {diagnosisModel.academicYear} 기준</span>
-      </div>
+    <main id="main" className="page">
+      <PageHeading title="로드맵" actions={
+        <BasisDialog>
+          <h3>이 계획의 가정</h3>
+          <ul>
+            <li>{planningYear}학년도 규정이 확인되기 전이라 {diagnosisModel.academicYear}학년도 기준을 적용했어요.</li>
+            <li>{mode === "demo"
+              ? "개설 학기와 수업 시간은 시연용 예시예요."
+              : "개설 학기는 교육과정표의 권장 학기와 지난 모집을 참고했어요. 실제 개설과 시간은 확인이 필요해요."}</li>
+            <li>듣는 중인 과목은 계획 시작 전에 마친다고 가정했어요.</li>
+            <li><a className="text-link" href="https://onestop.pusan.ac.kr/page?menuCD=000000000000335" target="_blank" rel="noreferrer">부산대 수강편람 ↗</a><small>실제 개설과 분반 시간표</small></li>
+          </ul>
+        </BasisDialog>
+      }><ModeNav route="/roadmap" mode={mode} /></PageHeading>
       <RoadmapForm key={`${mode}-${fromDiagnosis}`} mode={mode} fromDiagnosis={fromDiagnosis} initialResult={initialResult} />
     </main>
   );

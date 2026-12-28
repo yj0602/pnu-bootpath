@@ -1,18 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { RecordList } from "../components/record-list";
-import { TermBoard, TermBoardSkeleton, type RoadmapCandidate } from "../components/term-board";
-import { Badge, Button, ButtonLink, EmptyState, Icon, Notice, PageHeading, SkeletonRows } from "../components/workspace-ui";
+import { CompletionTitle, completionHint, JourneyLine } from "../components/journey-line";
+import { courseTitle, TermBoard, type Detour, type RoadmapCandidate } from "../components/term-board";
+import { Badge, Button, ButtonLink, Icon, Notice } from "../components/workspace-ui";
 import { diagnose, diagnosisModel, exampleRecords, type CourseRecord } from "../lib/diagnosis";
 import { readManualRecords } from "../lib/diagnosis-storage";
 import type { RoadmapResult } from "../lib/roadmap";
-import { planningYear, roadmapTerms, termIds } from "../lib/roadmap-catalog";
+import { planningYear, roadmapTerms } from "../lib/roadmap-catalog";
 import { readRecentRoadmap } from "../lib/roadmap-view";
 
-const emptyTerms = termIds.map((id) => ({ id, credits: 0, courses: [] }));
-
-export function HomeWorkspace({ examplePlan }: { examplePlan: RoadmapCandidate | null }) {
+export function HomeWorkspace({ example }: {
+  example: { plan: RoadmapCandidate; detour: Detour | null } | null;
+}) {
   const [records, setRecords] = useState<CourseRecord[] | null>(null);
   const [plan, setPlan] = useState<RoadmapCandidate | null>(null);
   const [loading, setLoading] = useState(true);
@@ -65,81 +65,67 @@ export function HomeWorkspace({ examplePlan }: { examplePlan: RoadmapCandidate |
     setAttempt((previous) => previous + 1);
   }
 
-  const showExample = records?.length === 0 && !plan;
-  const displayPlan = showExample ? examplePlan : plan;
-  const displayedRecords = showExample ? [...exampleRecords] : records ?? [];
-  const current = diagnose({ mode: showExample ? "demo" : "manual", records: displayedRecords }).current;
+  const isNew = records?.length === 0 && !plan;
+  const shownRecords = isNew ? [...exampleRecords] : records ?? [];
+  const completed = diagnose({ mode: "manual", records: records ?? [] }).current.satisfied;
+  const nextCourse = plan?.terms.flatMap(({ id, courses }) => courses.map((course) => ({ term: id, course })))[0];
 
   return (
-    <main id="main" className="workspace home-workspace">
-      <PageHeading title="내 계획" subtitle={`${diagnosisModel.track} · ${diagnosisModel.name}`} actions={
-        <>
-          <ButtonLink variant="primary" href={records?.length || plan ? "/roadmap" : "/progress"}>
-            <Icon name={records?.length || plan ? "calendar" : "progress"} />
-            {records?.length || plan ? "로드맵 열기" : "내 기록으로 시작"}
-          </ButtonLink>
-          {showExample && <ButtonLink href="/progress?mode=demo">예시로 시작 <Icon name="arrow" /></ButtonLink>}
-        </>
-      } />
-      <div className="home-context">
-        <span><Icon name="calendar" />{planningYear}학년도</span>
-        <span>{diagnosisModel.scope}</span>
-      </div>
-      <div className="home-grid">
-        <section className="home-schedule" aria-labelledby="home-schedule" aria-busy={loading}>
-          <div className="section-heading">
-            <div><h2 id="home-schedule">학기 일정</h2>{displayPlan && <p>예상 완료 · {planningYear}학년도 {roadmapTerms[displayPlan.completionTerm]}</p>}</div>
-            {showExample ? <Badge tone="info">예시 계획</Badge> : plan && <Badge tone="warning">조건부 계획</Badge>}
+    <main id="main" className="page">
+      <section className="hero" aria-busy={loading}>
+        <div><Badge tone="line">{diagnosisModel.track} {diagnosisModel.name}</Badge></div>
+        {loading && !records ? <>
+          <span className="sr-only" role="status">내 기록을 불러오는 중</span>
+          <span className="skeleton-line skeleton-line--head" aria-hidden="true" />
+        </> : isNew ? <>
+          <h1>이수까지 몇 정거장 남았을까요?</h1>
+          <p className="hero-lead">들은 과목만 고르면 남은 과목과 학기 계획을 찾아드려요.</p>
+          <div className="hero-actions">
+            <ButtonLink variant="primary" className="button--large" href="/progress">내 기록으로 시작</ButtonLink>
+            <ButtonLink className="button--large" href="/progress?mode=demo">예시로 시작</ButtonLink>
           </div>
-          {error && <Notice tone="danger" alert>
-            {error === "records" ? "브라우저의 이수 기록을 불러오지 못했습니다." : "최근 로드맵을 불러오지 못했습니다."}{" "}
-            <Button variant="ghost" onClick={retry}>다시 시도</Button>
-          </Notice>}
-          {loading && !displayPlan ? (
-            <><span className="sr-only" role="status">학기 일정을 불러오는 중</span><TermBoardSkeleton /></>
-          ) : (
-            <TermBoard terms={displayPlan?.terms ?? emptyTerms} emptyLabel={displayPlan ? undefined : "배치된 과목 없음"} />
-          )}
-        </section>
-        <aside className="inspector home-inspector">
-          <section aria-labelledby="home-progress" aria-busy={loading}>
-            <h2 id="home-progress">이수 현황</h2>
-            {loading && !records ? <SkeletonRows count={3} /> : (
-              <>
-                {showExample && <Badge tone="info">예시 기록</Badge>}
-                {displayedRecords.length > 0 ? (
-                  <div className="home-progress-meter">
-                    <div className="metric numbers"><strong>{current.courseCount}<small> / {diagnosisModel.requiredCourseCount}과목</small></strong><span>현재 인정 과목</span></div>
-                    <progress aria-label="현재 인정 과목 수" value={current.courseCount} max={diagnosisModel.requiredCourseCount} />
-                  </div>
-                ) : <p className="muted">등록된 이수 기록이 없습니다.</p>}
-                <dl className="reference-rows">
-                  <div><dt>필수 과목</dt><dd>{current.mandatoryCourseMet ? "AI 스프린트 PBL 이수" : "AI 스프린트 PBL"}</dd></div>
-                  <div><dt>적용 기준</dt><dd>{diagnosisModel.academicYear}학년도</dd></div>
-                </dl>
-              </>
-            )}
-          </section>
-          <section aria-labelledby="home-next">
-            <h2 id="home-next">다음 행동</h2>
-            <p className="muted">{!records?.length
-              ? "수강 기록을 입력해 현재 충족한 요건과 앞으로 필요한 과목을 확인하세요."
-              : current.satisfied
-                ? "공식 공지에서 이수 신청 기간과 구비 자료를 확인하세요."
-                : "목표 학기와 학점 한도를 정해 남은 과목의 수강 계획을 확인하세요."}</p>
-            {current.satisfied && !showExample && <a className="text-link home-next-link" href="https://ie.pusan.ac.kr/bbs/ie/182/1490596/artclView.do" target="_blank" rel="noreferrer">이수 신청 안내 ↗</a>}
-          </section>
-        </aside>
-        <section className="home-record-section" aria-labelledby="home-records" aria-busy={loading}>
-          <div className="section-heading">
-            <div><h2 id="home-records">{showExample ? "예시 수강 기록" : "수강 기록"}</h2></div>
-            {!showExample && <ButtonLink variant="ghost" href="/progress">이수 기록 확인 <Icon name="arrow" /></ButtonLink>}
+        </> : !error || records ? <>
+          <h1><CompletionTitle records={shownRecords} /></h1>
+          <p className="hero-lead">{nextCourse && !completed
+            ? <>다음은 {planningYear}년 {roadmapTerms[nextCourse.term]} <strong>{courseTitle(nextCourse.course.courseId)}</strong></>
+            : completionHint(shownRecords)}</p>
+          <div className="hero-actions">
+            {completed
+              ? <a className="button button--primary button--large" href="https://ie.pusan.ac.kr/bbs/ie/182/1490596/artclView.do" target="_blank" rel="noreferrer">이수 신청 안내 ↗</a>
+              : <ButtonLink variant="primary" className="button--large" href="/roadmap">{plan ? "로드맵 열기" : "학기 계획 세우기"}</ButtonLink>}
+            <ButtonLink className="button--large" href="/progress">기록 고치기</ButtonLink>
           </div>
-          {loading && !records ? <SkeletonRows /> : displayedRecords.length
-            ? <RecordList records={displayedRecords} showYear />
-            : <EmptyState>이수 진단에서 수강 기록을 등록하면 여기에 표시됩니다.</EmptyState>}
+        </> : <h1>기록을 불러오지 못했어요</h1>}
+        {error && <Notice tone="danger" alert>
+          {error === "records" ? "브라우저 저장소를 확인해 주세요." : "최근 로드맵을 불러오지 못했어요."}
+          <Button variant="ghost" onClick={retry}>다시 시도</Button>
+        </Notice>}
+      </section>
+
+      {records && <div className="home-line">
+        {isNew && <p className="tagged"><Badge>예시</Badge></p>}
+        <JourneyLine records={shownRecords} plan={isNew ? example?.plan : completed ? null : plan} />
+      </div>}
+
+      {isNew && example?.detour && (
+        <section className="home-section" aria-labelledby="home-detour">
+          <div className="home-section-head">
+            <h2 id="home-detour" className="headline">수업이 겹쳐도<br />우회로를 찾아요</h2>
+            <ButtonLink href="/roadmap?mode=demo">직접 해보기 <Icon name="arrow" /></ButtonLink>
+          </div>
+          <p className="tagged"><Badge>예시 시간표</Badge></p>
+          <TermBoard plan={example.plan} detour={example.detour} />
         </section>
-      </div>
+      )}
+      {plan && !isNew && !completed && (
+        <section className="home-section" aria-labelledby="home-schedule">
+          <div className="home-section-head">
+            <h2 id="home-schedule" className="section-title">{planningYear}년 학기 일정</h2>
+            <Badge>개설 확인 전</Badge>
+          </div>
+          <TermBoard plan={plan} />
+        </section>
+      )}
     </main>
   );
 }

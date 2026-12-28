@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { WorkspaceShell } from "../components/workspace-shell";
+import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
 import "./workspace.css";
 import "./planning.css";

@@ -34,7 +34,6 @@
 .home-line { margin-top: 56px; }
 .home-section { margin-top: 88px; }
 .home-section-head { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; margin-bottom: 36px; }
-.tagged { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; }
 
 /* 이수 노선 — 과목 하나가 정차역 하나 */
 .journey { display: flex; }

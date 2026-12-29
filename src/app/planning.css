@@ -138,7 +138,8 @@ button.course-main:hover strong { text-decoration: underline; text-underline-off
 .evidence .text-link { display: block; }
 .requirements { margin-top: 64px; }
 .courses { margin-top: 56px; }
-.courses-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.courses-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; margin-bottom: 12px; }
+.courses-actions { display: flex; align-items: center; gap: 4px; min-height: 44px; }
 .course-list li { display: flex; align-items: center; gap: 12px 16px; min-height: 80px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
 .course-name { flex: 1; min-width: 0; }
 .course-name strong { margin-right: 8px; font-size: 1.1875rem; font-weight: 600; letter-spacing: -.03em; }

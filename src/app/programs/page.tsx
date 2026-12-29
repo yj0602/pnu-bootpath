@@ -2,10 +2,9 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { BasisDialog } from "../../components/basis-dialog";
+import { TrackList } from "../../components/track-list";
 import { Badge, PageHeading } from "../../components/workspace-ui";
-import { describeReferenceModel, referenceModels, stages } from "../../lib/completion-models";
-import { trackIds, tracks } from "../../lib/curriculum";
-import { trackStages } from "../../lib/goal";
+import { describeReferenceModel, referenceModels } from "../../lib/completion-models";
 import { programs } from "../../lib/programs";
 
 export const metadata: Metadata = { title: "프로그램" };
@@ -56,13 +55,7 @@ export default function ProgramsPage() {
       </section>
       <section className="home-section" aria-labelledby="track-title">
         <h2 id="track-title" className="section-title">7개 트랙</h2>
-        <ul className="track-list">{trackIds.map((id) => (
-          <li key={id} style={{ "--line": tracks[id].color } as CSSProperties}>
-            <span className="track-line" aria-hidden="true" />
-            <strong>{tracks[id].name}<small>{trackStages(id).map((stage) => stages[stage]).join(" · ")}</small></strong>
-            <Link className="text-link" href={`/progress?track=${id}`} aria-label={`${tracks[id].name} 진단하기`}>진단하기</Link>
-          </li>
-        ))}</ul>
+        <TrackList />
       </section>
     </main>
   );

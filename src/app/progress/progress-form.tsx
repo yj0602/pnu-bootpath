@@ -5,7 +5,7 @@ import { GoalPicker } from "../../components/goal-picker";
 import { CompletionTitle, JourneyLine } from "../../components/journey-line";
 import { ReportButton } from "../../components/report";
 import { Term } from "../../components/term";
-import { Badge, ButtonLink, Icon, Notice, Segmented, SkeletonRows } from "../../components/workspace-ui";
+import { Badge, Button, ButtonLink, Icon, Notice, Segmented, SkeletonRows } from "../../components/workspace-ui";
 import { groupIds, groups } from "../../lib/completion-models";
 import { courses, trackCourseIds, trackStyle, tracks, type CourseId } from "../../lib/curriculum";
 import { completionRule, diagnose, planningYear, type CourseRecord, type DiagnosisInput } from "../../lib/diagnosis";
@@ -40,6 +40,8 @@ export function ProgressForm({ mode, requestedGoal, initialRecords }: {
 }) {
   const [records, setRecords] = useState(initialRecords);
   const [goal, setGoal] = useState(requestedGoal ?? defaultGoal);
+  // The records from before "기록 지우기", kept until the next change so that it can be undone.
+  const [cleared, setCleared] = useState<CourseRecord[] | null>(null);
   const [loading, setLoading] = useState(mode === "manual");
   const [storage, setStorage] = useState<"idle" | "saved" | "failed" | "unavailable">("idle");
   const saves = useRef<Promise<void>>(Promise.resolve());
@@ -72,8 +74,9 @@ export function ProgressForm({ mode, requestedGoal, initialRecords }: {
       .then((outcome) => { if (order === latestSave.current) setStorage(outcome); });
   }
 
-  function changeRecords(next: CourseRecord[]) {
+  function changeRecords(next: CourseRecord[], undo: CourseRecord[] | null = null) {
     setRecords(next);
+    setCleared(undo);
     save(goal, next);
   }
 
@@ -147,7 +150,15 @@ export function ProgressForm({ mode, requestedGoal, initialRecords }: {
       <section className="courses" aria-labelledby="records-title">
         <div className="courses-head">
           <h2 id="records-title" className="section-title">수강 과목</h2>
-          <p role="status" className="small muted">{storage === "saved" && "이 브라우저에 저장됨"}</p>
+          <div className="courses-actions">
+            <p role="status" className="small muted">{storage === "saved" && (cleared ? "모든 트랙의 기록을 지웠습니다." : "이 브라우저에 저장됨")}</p>
+            {/* One button for both, so that focus stays on it after the records are cleared. */}
+            {mode === "manual" && (cleared || records.length > 0) && (
+              <Button variant="ghost" onClick={() => cleared ? changeRecords(cleared) : changeRecords([], records)}>
+                {cleared ? "되돌리기" : "기록 지우기"}
+              </Button>
+            )}
+          </div>
         </div>
         {storage === "unavailable" && <Notice tone="danger" alert>저장된 기록을 불러오지 못했습니다. 지금 고른 내용은 저장되지 않습니다.</Notice>}
         {storage === "failed" && <Notice tone="danger" alert>기록을 저장하지 못했습니다. 이 화면을 닫으면 사라집니다.</Notice>}

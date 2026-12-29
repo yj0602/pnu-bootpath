@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { CompletionTitle, JourneyLine } from "../components/journey-line";
-import { courseTitle, TermBoard, type Detour, type RoadmapCandidate } from "../components/term-board";
-import { Badge, Button, ButtonLink, Icon, Notice } from "../components/workspace-ui";
+import { courseTitle, TermBoard, type RoadmapCandidate } from "../components/term-board";
+import { TrackList } from "../components/track-list";
+import { Badge, Button, ButtonLink, Notice } from "../components/workspace-ui";
 import { trackStyle } from "../lib/curriculum";
-import { evaluateGoal, exampleRecords, type CourseRecord } from "../lib/diagnosis";
+import { evaluateGoal, type CourseRecord } from "../lib/diagnosis";
 import { readManualWorkspace } from "../lib/diagnosis-storage";
 import { defaultGoal, goalName, type Goal } from "../lib/goal";
 import { completionHint } from "../lib/journey";
@@ -13,11 +14,9 @@ import type { RoadmapResult } from "../lib/roadmap";
 import { planningYear, roadmapTerms } from "../lib/roadmap-catalog";
 import { readRecentRoadmap } from "../lib/roadmap-view";
 
-export function HomeWorkspace({ example }: {
-  example: { plan: RoadmapCandidate; detour: Detour | null } | null;
-}) {
+export function HomeWorkspace() {
   const [records, setRecords] = useState<CourseRecord[] | null>(null);
-  const [savedGoal, setGoal] = useState<Goal>(defaultGoal);
+  const [goal, setGoal] = useState<Goal>(defaultGoal);
   const [plan, setPlan] = useState<RoadmapCandidate | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<"records" | "plan" | null>(null);
@@ -71,10 +70,8 @@ export function HomeWorkspace({ example }: {
   }
 
   const isNew = records?.length === 0 && !plan;
-  const shownRecords = isNew ? [...exampleRecords] : records ?? [];
-  // The first visit shows the example, which follows its own goal.
-  const goal = isNew ? defaultGoal : savedGoal;
-  const completed = evaluateGoal(goal, (records ?? []).filter(({ state }) => state === "completed")).satisfied;
+  const shownRecords = records ?? [];
+  const completed = evaluateGoal(goal, shownRecords.filter(({ state }) => state === "completed")).satisfied;
   const nextCourse = plan?.terms.flatMap(({ id, courses }) => courses.map((course) => ({ term: id, course })))[0];
 
   return (
@@ -88,7 +85,7 @@ export function HomeWorkspace({ example }: {
           <h1>부트캠프 이수 진단과 학기 계획</h1>
           <p className="hero-lead">이수한 과목을 고르면 남은 과목과 2027년 학기별 계획을 계산합니다.</p>
           <div className="hero-actions">
-            <ButtonLink variant="primary" className="button--large" href="/progress">내 기록으로 시작</ButtonLink>
+            <ButtonLink variant="primary" className="button--large" href="/progress">이수 진단 시작</ButtonLink>
             <ButtonLink className="button--large" href="/progress?mode=demo">예시로 시작</ButtonLink>
           </div>
         </> : !error || records ? <>
@@ -109,19 +106,14 @@ export function HomeWorkspace({ example }: {
         </Notice>}
       </section>
 
-      {records && <div className="home-line">
-        {isNew && <p className="tagged"><Badge>예시</Badge><span className="small muted">{goalName(goal)}</span></p>}
-        <JourneyLine goal={goal} records={shownRecords} plan={isNew ? example?.plan : completed ? null : plan} />
+      {records && !isNew && <div className="home-line">
+        <JourneyLine goal={goal} records={shownRecords} plan={completed ? null : plan} />
       </div>}
 
-      {isNew && example?.detour && (
-        <section className="home-section" aria-labelledby="home-detour">
-          <div className="home-section-head">
-            <h2 id="home-detour" className="headline">시간이 겹칠 때의 대체 계획</h2>
-            <ButtonLink href="/roadmap?mode=demo">직접 해보기 <Icon name="arrow" /></ButtonLink>
-          </div>
-          <p className="tagged"><Badge>예시 시간표</Badge></p>
-          <TermBoard plan={example.plan} detour={example.detour} />
+      {isNew && (
+        <section className="home-section" aria-labelledby="home-tracks">
+          <h2 id="home-tracks" className="section-title">트랙 선택</h2>
+          <TrackList />
         </section>
       )}
       {plan && !isNew && !completed && (

@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* 부산대학교 PNU BLUE(PANTONE 2945C)를 기본 노선색으로 사용한다. 기준은 docs/DESIGN_SYSTEM.md. */
+/* 부산대학교 PNU BLUE(PANTONE 2945C)를 기본 노선색으로 사용한다. */
 :root {
   color-scheme: light;
   --ink: #16181d;

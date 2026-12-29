@@ -1,8 +1,8 @@
 # PNU BootPath
 
-부산대학교 AI 부트캠프 참여학생을 위한 이수 진단·로드맵 프로토타입입니다. **2026학년도 기준 7개 트랙의 초급형·중급형·고급형**을 진단하고 계획합니다. 융합 AI는 고급 과목이 없어 중급형까지 다룹니다. 전공·산업 트랙에서는 이수한 딥러닝 PBL을 중급 몰입형으로 인정하되 새 계획에는 넣지 않습니다. 근거와 자료 간 차이는 [데이터 출처](docs/DATA_SOURCES.md)에 정리했습니다.
+부산대학교 AI 부트캠프 참여학생을 위한 이수 진단·로드맵 프로토타입입니다. **2026학년도 기준 7개 트랙의 초급형·중급형·고급형**을 진단하고 계획합니다. 융합 AI는 고급 과목이 없어 중급형까지 다룹니다. 전공·산업 트랙에서는 이수한 딥러닝 PBL을 중급 몰입형으로 인정하되 새 계획에는 넣지 않습니다. 이수 규칙과 과목은 아래 [자료 출처](#자료-출처)를 대조해 정했습니다.
 
-[공개 프로토타입](https://pnu-bootpath.vercel.app) · [공모전 시연 순서](docs/DEMO_SCRIPT.md) · [재설계 성능 검증](docs/EVALUATION.md)
+[공개 프로토타입](https://pnu-bootpath.vercel.app)
 
 ## 실행
 
@@ -37,5 +37,26 @@ pnpm evaluate
 
 `pnpm evaluate`는 가상 학생 800명으로 재설계 결과를 채점하며 약 1분 걸립니다.
 
+### 재설계 성능
+
+가상 학생의 계획에서 과목을 하나씩 못 듣게 하고 8,576번 다시 계산한 뒤, 가능한 계획을 모두 나열하는 별도 채점기([evaluation/oracle.ts](evaluation/oracle.ts))로 확인했습니다. 놓친 대안, 규정 위반, 최소가 아닌 변경은 모두 0건입니다.
+
+| 상황 | 대안을 찾음 | 나머지 과목을 모두 유지 | 처음부터 새로 짠 경우 |
+| --- | ---: | ---: | ---: |
+| 수강신청 전에 폐강을 안 경우 | 79.6% | 89.1% | 63.6% |
+| 그 학기에 폐강을 안 경우 | 73.9% | 91.3% | 79.0% |
+| 다른 일정과 시간이 겹친 경우 | 79.3% | 88.1% | 60.1% |
+
+가상 학생 기준이며 실제 학생의 비율을 뜻하지 않습니다. 전체 결과는 [evaluation/results/replan.json](evaluation/results/replan.json)에 있습니다.
+
 설치된 Chrome 또는 Edge로 테스트할 때는 환경변수 `PLAYWRIGHT_CHANNEL`에 `chrome` 또는 `msedge`를 지정할 수 있습니다.
 이미 실행 중인 개발 서버에서 테스트하려면 `PLAYWRIGHT_BASE_URL`에 해당 서버의 주소를 지정합니다.
+
+## 자료 출처
+
+규칙과 과목 데이터는 `src/lib/completion-models.ts`와 `src/lib/curriculum.ts`에 있습니다. 2027학년도 개설과 규정은 확인되지 않아 조건부로 표시합니다.
+
+- [2026학년도 트랙 이수 신청 안내](https://ie.pusan.ac.kr/bbs/ie/182/1490596/artclView.do)
+- [AI융합교육원 부트캠프 교육과정](https://swedu.pusan.ac.kr/swedu/16181/subview.do)
+- [부트캠프 트랙 이수 가이드](https://swcss.pusan.ac.kr/my-page/completion-planner)
+- 2026학년도 교육과정표: [컴퓨터공학전공](https://ace.pusan.ac.kr/cse/14274/subview.do), [인공지능전공](https://ace.pusan.ac.kr/cse/14275/subview.do), [산업공학과](https://ie.pusan.ac.kr/ie/5843/subview.do)

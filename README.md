@@ -4,6 +4,19 @@
 
 [공개 프로토타입](https://pnu-bootpath.vercel.app)
 
+## 사용 기술
+
+| 구분 | 사용 기술 | 라이선스 |
+| --- | --- | --- |
+| 화면과 서버 | Next.js 16, React 19, Tailwind CSS 4 | MIT |
+| 언어 | TypeScript 5 | Apache-2.0 |
+| 입력 검사 | Zod 4 | MIT |
+| 글꼴 | Pretendard | SIL OFL 1.1 |
+| 시험 | Vitest, ESLint | MIT |
+| 브라우저 시험 | Playwright | Apache-2.0 |
+| AI | Google Gemini API | Google 이용약관 적용 |
+| 배포 | Vercel | Vercel 이용약관 적용 |
+
 ## 실행
 
 Node.js 22.12 이상과 pnpm 10.33.0을 사용합니다.

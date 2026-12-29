@@ -39,17 +39,6 @@ describe("journeyStops", () => {
     expect(stops.at(-1)).toMatchObject({ kind: "open", courseId: "cloud-ai-pbl" });
   });
 
-  it("계획이 있으면 예정 기록 대신 계획의 과목과 학기를 표시한다", () => {
-    const stops = journeyStops(
-      defaultGoal,
-      [pbl, algorithms, { courseId: "computer-networks", state: "planned", academicYear: 2027 }],
-      { modelId: "intermediate-1", courses: [{ id: "ml", courseId: "machine-learning", termId: "spring" }] },
-    );
-    expect(stops.map((stop) => [stop.kind, stop.courseId])).toEqual([
-      ["done", "ai-sprint-pbl"], ["done", "computer-algorithms"], ["planned", "machine-learning"],
-    ]);
-  });
-
   it("완료한 과목으로 충족했으면 예정 과목을 노선에 넣지 않는다", () => {
     const stops = journeyStops(defaultGoal, [
       pbl, algorithms, { ...algorithms, courseId: "machine-learning" }, { courseId: "computer-networks", state: "planned", academicYear: 2027 },

@@ -67,9 +67,9 @@ test("홈에서 최근 내 로드맵을 다시 열 수 있다", async ({ page })
   await expect(page.getByRole("list", { name: "학기별 과목 배치" }).getByText("머신러닝")).toBeVisible();
 
   await page.getByRole("link", { name: "홈", exact: true }).click();
-  await expect(page.getByRole("list", { name: "학기별 과목 배치" }).getByText("머신러닝")).toBeVisible();
-  await page.getByRole("link", { name: "로드맵 열기" }).click();
+  await page.getByRole("region", { name: "저장된 기록" }).getByRole("link", { name: "로드맵 열기" }).click();
   await expect(page.getByLabel("목표 학기")).toHaveValue("spring");
+  await expect(page.getByRole("list", { name: "학기별 과목 배치" }).getByText("머신러닝")).toBeVisible();
 });
 
 test("첫 계획 요청 동안에만 스켈레톤을 표시하고 움직임 줄이기를 적용한다", async ({ page }) => {

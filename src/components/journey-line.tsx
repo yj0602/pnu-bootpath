@@ -3,19 +3,17 @@ import { courses } from "../lib/curriculum";
 import type { CourseRecord } from "../lib/diagnosis";
 import type { Goal } from "../lib/goal";
 import { journeyStops, remainingCount, type JourneyStop } from "../lib/journey";
-import { roadmapTerms } from "../lib/roadmap-catalog";
-import type { RoadmapCandidate } from "./term-board";
 import { Icon } from "./workspace-ui";
 
 function stopLabel(stop: JourneyStop) {
   if (stop.kind === "done") return "완료";
   if (stop.kind === "current") return "듣는 중";
-  if (stop.kind === "planned") return stop.termId ? `${roadmapTerms[stop.termId]} 예정` : "예정";
+  if (stop.kind === "planned") return "예정";
   return stop.courseId ? "필수" : "선택";
 }
 
-export function JourneyLine({ goal, records, plan }: { goal: Goal; records: readonly CourseRecord[]; plan?: RoadmapCandidate | null }) {
-  const stops = journeyStops(goal, records, plan && { modelId: plan.modelId, courses: plan.terms.flatMap(({ courses }) => courses) });
+export function JourneyLine({ goal, records }: { goal: Goal; records: readonly CourseRecord[] }) {
+  const stops = journeyStops(goal, records);
   const nextIndex = stops.findIndex(({ kind }) => kind !== "done");
   const complete = remainingCount(goal, records) === 0;
   return (

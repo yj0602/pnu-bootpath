@@ -1,12 +1,10 @@
-import { groups, referenceModels, type Group, type ModelId, type Stage } from "./completion-models";
-import { courses, trackIds, type CourseId, type TermId } from "./curriculum";
-import { evaluateGoal, planningYear, type CourseRecord } from "./diagnosis";
+import { groups, referenceModels, type Group, type Stage } from "./completion-models";
+import { courses, trackIds, type CourseId } from "./curriculum";
+import { evaluateGoal, type CourseRecord } from "./diagnosis";
 import { trackStages, type Goal } from "./goal";
 
-type Plan = { modelId: ModelId; courses: readonly { id: string; courseId: CourseId; termId: TermId }[] };
-
 export type JourneyStop =
-  | { key: string; kind: "done" | "current" | "planned"; courseId: CourseId; termId?: TermId }
+  | { key: string; kind: "done" | "current" | "planned"; courseId: CourseId }
   | { key: string; kind: "open"; group: Group; courseId?: CourseId };
 
 function completedOnly(records: readonly CourseRecord[]) {
@@ -30,25 +28,19 @@ export function compareTracks(records: readonly CourseRecord[], sortBy: Stage) {
   return rows.sort((left, right) => distance(left) - distance(right));
 }
 
-// Stops on the way to completion: recorded courses that count, then the plan or the open slots.
-export function journeyStops(goal: Goal, records: readonly CourseRecord[], plan?: Plan | null): JourneyStop[] {
+// Stops on the way to completion: recorded courses that count, then the open slots.
+export function journeyStops(goal: Goal, records: readonly CourseRecord[]): JourneyStop[] {
   const completed = completedOnly(records);
-  const recorded = evaluateGoal(goal, completed).satisfied ? completed
-    : plan ? records.filter(({ state }) => state !== "planned") : records;
-  const planned = plan?.courses ?? [];
-  const { best } = evaluateGoal(plan ? { ...goal, model: plan.modelId } : goal, [
-    ...recorded.filter(({ courseId }) => !planned.some((course) => course.courseId === courseId)),
-    ...planned.map(({ courseId }) => ({ courseId, academicYear: planningYear })),
-  ]);
+  const recorded = evaluateGoal(goal, completed).satisfied ? completed : records;
+  const { best } = evaluateGoal(goal, recorded);
 
   const order = { completed: 0, in_progress: 1, planned: 2 };
   const kinds = { completed: "done", in_progress: "current", planned: "planned" } as const;
   return [
-    ...recorded.filter(({ courseId }) => best.selectedIds.includes(courseId) && !planned.some((course) => course.courseId === courseId))
+    ...recorded.filter(({ courseId }) => best.selectedIds.includes(courseId))
       .sort((left, right) => order[left.state] - order[right.state] || left.academicYear - right.academicYear)
       .map(({ courseId, state }): JourneyStop => ({ key: courseId, kind: kinds[state], courseId })),
-    ...planned.map(({ id, courseId, termId }): JourneyStop => ({ key: id, kind: "planned", courseId, termId })),
-    ...(plan ? [] : best.open.map(({ group, courseId }, index): JourneyStop => ({ key: `open-${index}`, kind: "open", group, courseId }))),
+    ...best.open.map(({ group, courseId }, index): JourneyStop => ({ key: `open-${index}`, kind: "open", group, courseId })),
   ];
 }
 

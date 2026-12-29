@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { courses } from "../lib/curriculum";
 import type { CourseRecord } from "../lib/diagnosis";
+import type { CourseRisk } from "../lib/plan-risk";
 import { lockReasons, participationLabels, type PlanCommitment } from "../lib/plan-commitments";
 import type { RoadmapResult } from "../lib/roadmap";
 import { roadmapTerms, termIds, weekdayNames, type TermId } from "../lib/roadmap-catalog";
@@ -25,11 +26,12 @@ export function courseTime(course: TimelineCourse) {
 }
 
 // The plan as a transit line. A detour is drawn over the current plan, so the original stays visible.
-export function TermBoard({ plan, records, detour, commitments = [], onSelect, whatIf }: {
+export function TermBoard({ plan, records, detour, commitments = [], risks, onSelect, whatIf }: {
   plan: RoadmapCandidate;
   records?: readonly CourseRecord[];
   detour?: Detour | null;
   commitments?: PlanCommitment[];
+  risks?: readonly CourseRisk[] | null;
   onSelect?: (course: TimelineCourse) => void;
   whatIf?: WhatIf;
 }) {
@@ -91,12 +93,15 @@ export function TermBoard({ plan, records, detour, commitments = [], onSelect, w
                 const commitment = commitments.find(({ offeringId }) => offeringId === course.id);
                 const locks = lockReasons(commitment);
                 const isNew = added.includes(course);
+                const risk = detour ? undefined : risks?.find(({ offeringId }) => offeringId === course.id);
+                const atRisk = risk && risk.level !== "replaceable";
                 const origin = before.find(({ courseId }) => courseId === course.courseId) ?? detour?.affected;
                 const content = (
                   <>
-                    {(isNew || locks.length > 0 || (commitment && commitment.status !== "none")) && (
+                    {(isNew || atRisk || locks.length > 0 || (commitment && commitment.status !== "none")) && (
                       <span className="course-tags">
                         {isNew && <Badge tone="detour">{origin?.courseId === course.courseId ? "학기 이동" : "대체 과목"}</Badge>}
+                        {atRisk && <Badge tone="caution">{risk.completionTerm ? `못 들으면 ${roadmapTerms[risk.completionTerm]} 이수` : "대체 불가"}</Badge>}
                         {commitment && commitment.status !== "none" && <Badge tone="line">{participationLabels[commitment.status]}</Badge>}
                         {locks.length > 0 && <Badge><Icon name="lock" />잠금</Badge>}
                       </span>

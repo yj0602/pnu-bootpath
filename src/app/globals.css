@@ -147,6 +147,7 @@ select.control { padding-right: 38px; appearance: none; background: var(--paper)
 }
 .badge--line { color: var(--line-text); background: var(--line-soft); }
 .badge--detour { color: var(--detour); background: var(--detour-sign); }
+.badge--caution { color: var(--caution); background: var(--caution-soft); }
 .badge--ink { color: var(--paper); background: var(--ink); }
 
 .notice { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; padding: 12px 16px; border-radius: var(--radius-m); background: var(--caution-soft); color: var(--caution); font-weight: 500; }

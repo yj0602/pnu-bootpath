@@ -34,7 +34,7 @@ export function ButtonLink({ variant = "secondary", className = "", ...props }: 
   return <Link className={`button button--${variant} ${className}`} {...props} />;
 }
 
-export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "line" | "detour" | "ink"; children: ReactNode }) {
+export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "line" | "detour" | "ink" | "caution"; children: ReactNode }) {
   return <span className={`badge badge--${tone}`}>{children}</span>;
 }
 

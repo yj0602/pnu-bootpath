@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import type { CourseId } from "../lib/curriculum";
 import { completionRule, type CourseRecord } from "../lib/diagnosis";
 import type { Goal } from "../lib/goal";
 import { completionHint } from "../lib/journey";
@@ -10,7 +11,7 @@ import { CompletionTitle } from "./journey-line";
 import type { RoadmapCandidate } from "./term-board";
 import { Button, Icon } from "./workspace-ui";
 
-type ReportProps = { example: boolean; goal: Goal; records: readonly CourseRecord[]; plan?: RoadmapCandidate | null };
+type ReportProps = { example: boolean; goal: Goal; records: readonly CourseRecord[]; plan?: RoadmapCandidate | null; irreplaceable?: readonly CourseId[] };
 
 export function ReportButton({ disabled, ...report }: ReportProps & { disabled?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -23,9 +24,9 @@ export function ReportButton({ disabled, ...report }: ReportProps & { disabled?:
   );
 }
 
-function Report({ example, goal, records, plan, onClose }: ReportProps & { onClose: () => void }) {
+function Report({ example, goal, records, plan, irreplaceable, onClose }: ReportProps & { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const report = buildReport(goal, records, plan);
+  const report = buildReport(goal, records, plan, irreplaceable);
   useEffect(() => { if (!dialog.current?.open) dialog.current?.showModal(); }, []);
 
   return (

@@ -19,6 +19,7 @@ import { initialPlanningWindow, planningWindow, readRecentRoadmap, rememberRoadm
 import { DetourPanel } from "./detour-panel";
 import { RequestForm } from "./request-form";
 import { useDetour, type PlanPreview } from "./use-detour";
+import { usePlanRisks } from "./use-plan-risks";
 
 const noPlanMessages = {
   missing_pbl: "중급형 1 필수 과목인 AI 스프린트 PBL은 여름계절학기 후보입니다. 기간에 여름을 포함하세요.",
@@ -100,6 +101,10 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
     ? result.candidates.find(({ id }) => id === selectedId) ?? result.candidates[0]
     : null;
   const detour = useDetour(inputUsed, candidate);
+  const planRisks = usePlanRisks(inputUsed, result?.status === "found" ? result.candidates : []);
+  const risks = candidate && planRisks.risksOf(candidate.id);
+  const blocked = risks?.filter(({ level }) => level === "blocked") ?? [];
+  const delayed = risks?.filter(({ level }) => level === "delayed") ?? [];
 
   useEffect(() => () => request.current?.abort(), []);
 
@@ -264,7 +269,7 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
                     : loading ? "기록을 불러오는 중" : "학기와 학점 조건"}
           </h2>
           {candidate && <p><span><Term id="model">{modelName(candidate.modelId)}</Term> · 추가 {candidate.additionalCredits}학점</span> <Badge>{mode === "demo" ? "예시 시간표" : "개설 확인 전"}</Badge>
-            {inputUsed && <ReportButton disabled={!settled} example={mode === "demo"} goal={inputUsed.goal} records={inputUsed.records} plan={candidate} />}</p>}
+            {inputUsed && <ReportButton disabled={!settled} example={mode === "demo"} goal={inputUsed.goal} records={inputUsed.records} plan={candidate} irreplaceable={blocked.map(({ courseId }) => courseId)} />}</p>}
         </div>
 
         <form onSubmit={submit} className="plan-form">
@@ -337,20 +342,31 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
         {candidate && result?.status === "found" ? <>
           {result.candidates.length > 1 && (
             <div className="route-options" role="group" aria-label="수강 계획 선택">
-              {result.candidates.map(({ id, modelId, completionTerm, terms }, index) => (
-                <button type="button" key={id} aria-pressed={candidate.id === id} onClick={() => selectCandidate(id)}>
-                  <small>{index === 0 ? "추천" : `대안 ${index}`}{showModels && ` · ${modelName(modelId)}`} · {roadmapTerms[completionTerm]} 이수</small>
+              {result.candidates.map(({ id, modelId, completionTerm, terms }, index) => {
+                const count = planRisks.risksOf(id)?.filter(({ level }) => level === "blocked").length;
+                return <button type="button" key={id} aria-pressed={candidate.id === id} onClick={() => selectCandidate(id)}>
+                  <small>{index === 0 ? "추천" : `대안 ${index}`}{showModels && ` · ${modelName(modelId)}`} · {roadmapTerms[completionTerm]} 이수{count !== undefined && ` · 대체 불가 ${count}과목`}</small>
                   <strong>{terms.flatMap(({ courses }) => courses.map(({ courseId }) => courseTitle(courseId))).join(", ")}</strong>
-                </button>
-              ))}
+                </button>;
+              })}
             </div>
           )}
+          <div className="plan-risk" role="status">
+            {planRisks.failed ? <p>과목별 대체 계획을 계산하지 못했습니다. <Button variant="ghost" onClick={planRisks.retry}>다시 시도</Button></p>
+              : !risks ? <p>과목별 대체 계획을 계산하는 중</p>
+                : <>
+                  {blocked.length > 0 && inputUsed && <p>못 들으면 {roadmapTerms[inputUsed.targetTerm]}까지 이수할 수 없는 과목: <strong>{blocked.map(({ courseId }) => courseTitle(courseId)).join(", ")}</strong></p>}
+                  {delayed.length > 0 && <p>못 들으면 이수가 늦어지는 과목: <strong>{delayed.map(({ courseId }) => courseTitle(courseId)).join(", ")}</strong></p>}
+                  {!blocked.length && !delayed.length && <p>한 과목을 못 들어도 {roadmapTerms[candidate.completionTerm]}까지 이수할 것으로 예상합니다.</p>}
+                </>}
+          </div>
           <div key={candidate.id} className="route-map">
             <TermBoard
               plan={candidate}
               records={inputUsed?.records}
               detour={settled ? detour.detour : null}
               commitments={inputUsed?.commitments}
+              risks={risks}
               onSelect={setDetail}
               whatIf={{
                 disabled: !settled || detour.pending,

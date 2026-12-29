@@ -6,7 +6,7 @@ test("문장으로 바꾼 조건은 미리보기를 거쳐야 적용된다", asy
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route("**/api/plan/request", async (route) => {
     const { input, candidateId } = route.request().postDataJSON();
-    const next = { ...input, blockedSlot: { weekday: 0, start: "09:00", end: "12:00" }, preserveOfferingIds: ["demo-networks-spring"] };
+    const next = { ...input, blockedSlot: { weekday: 0, start: "09:00", end: "12:00" }, preserveOfferingIds: ["demo-machine-learning-spring"] };
     const [baseline, result] = await Promise.all([input, next].map(async (data) => (await page.request.post("/api/plan", { data })).json()));
     await route.fulfill({ json: {
       baseline: baseline.candidates.find(({ id }: { id: string }) => id === candidateId), input: next, result,

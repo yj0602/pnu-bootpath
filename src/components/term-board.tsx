@@ -98,16 +98,17 @@ export function TermBoard({ plan, records, detour, commitments = [], risks, onSe
                 const origin = before.find(({ courseId }) => courseId === course.courseId) ?? detour?.affected;
                 const content = (
                   <>
+                    <strong>{courseTitle(course.courseId)}</strong>
+                    <span className="numbers">{courseTime(course)} · {course.credits}학점</span>
+                    {/* Read after the name, shown above it. */}
                     {(isNew || atRisk || locks.length > 0 || (commitment && commitment.status !== "none")) && (
                       <span className="course-tags">
                         {isNew && <Badge tone="detour">{origin?.courseId === course.courseId ? "학기 이동" : "대체 과목"}</Badge>}
-                        {atRisk && <Badge tone="caution">{risk.completionTerm ? `못 들으면 ${roadmapTerms[risk.completionTerm]} 이수` : "대체 불가"}</Badge>}
+                        {atRisk && <Badge tone="caution">{risk.completionTerm ? `대체하면 ${roadmapTerms[risk.completionTerm]} 이수` : "대체 불가"}</Badge>}
                         {commitment && commitment.status !== "none" && <Badge tone="line">{participationLabels[commitment.status]}</Badge>}
                         {locks.length > 0 && <Badge><Icon name="lock" />잠금</Badge>}
                       </span>
                     )}
-                    <strong>{courseTitle(course.courseId)}</strong>
-                    <span className="numbers">{courseTime(course)} · {course.credits}학점</span>
                   </>
                 );
                 return (

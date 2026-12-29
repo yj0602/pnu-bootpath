@@ -33,14 +33,13 @@ describe("과목별 위험", () => {
   });
 
   it("대체 계획이 더 늦게 끝나면 그 학기를 알리고, 목표 학기를 앞당기면 대체 불가가 된다", () => {
-    const input = { ...example, excludedOfferingIds: ["demo-machine-learning-spring"] };
-    expect(planRisks(input, ["demo-networks-spring"])).toMatchObject([{ level: "delayed", completionTerm: "fall" }]);
-    expect(planRisks({ ...input, targetTerm: "spring" }, ["demo-networks-spring"])).toMatchObject([{ level: "blocked", completionTerm: null }]);
+    expect(planRisks(example, ["demo-machine-learning-spring"])).toMatchObject([{ level: "delayed", completionTerm: "fall", replacements: ["data-mining"] }]);
+    expect(planRisks({ ...example, targetTerm: "spring" }, ["demo-machine-learning-spring"])).toMatchObject([{ level: "blocked", completionTerm: null }]);
   });
 
   it("그 과목의 잠금은 폐강을 막지 못하므로 무시한다", () => {
-    const commitments = [{ offeringId: "demo-networks-spring", status: "applied", manualLock: true, releasedDefaultLock: false }] as RoadmapInput["commitments"];
-    expect(planRisks({ ...example, commitments }, ["demo-networks-spring"])).toMatchObject([{ level: "replaceable" }]);
+    const commitments = [{ offeringId: "demo-machine-learning-spring", status: "applied", manualLock: true, releasedDefaultLock: false }] as RoadmapInput["commitments"];
+    expect(planRisks({ ...example, commitments }, ["demo-machine-learning-spring"])).toMatchObject([{ level: "delayed" }]);
   });
 
   it("모든 트랙에서 대체 불가 과목을 빼면 실제로 계획이 없다", () => {

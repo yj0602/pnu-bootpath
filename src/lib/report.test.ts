@@ -37,7 +37,7 @@ describe("상담용 요약", () => {
     const report = buildReport(defaultGoal, exampleRecords, result.candidates[0]);
     expect(report).toMatchObject({
       title: "클라우드 AI 중급형 1", satisfied: false, completion: "2027년 1학기", open: [],
-      terms: [{ name: "2027년 1학기", courses: ["컴퓨터네트워크 (3학점)"] }],
+      terms: [{ name: "2027년 1학기", courses: ["머신러닝 (3학점)"] }],
     });
     expect(report.records.map(({ name, counted }) => [name, counted])).toEqual([["AI 스프린트 PBL", "반영"], ["컴퓨터알고리즘", "반영"]]);
     expect(report.topics).toContain("계획한 과목의 2027년 개설 여부와 수업 시간");

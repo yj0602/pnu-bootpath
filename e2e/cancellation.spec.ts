@@ -19,20 +19,20 @@ test("미개설 대안을 비교하고 적용하거나 해제할 수 있다", as
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/roadmap?mode=demo");
   const active = page.locator(".route-map");
-  await expect(active.getByText("컴퓨터네트워크")).toBeVisible();
-  await page.getByRole("button", { name: /^폐강되면/ }).click();
-  await expect(page.getByRole("heading", { name: "1학기 이수 유지" })).toBeVisible();
-  await expect(active.getByText("대체 과목")).toBeVisible();
   await expect(active.getByText("머신러닝")).toBeVisible();
-  await expect(active.getByText("컴퓨터네트워크")).toBeVisible();
+  await page.getByRole("button", { name: /^폐강되면/ }).click();
+  await expect(page.getByRole("heading", { name: "이수 예상 1학기 → 2학기" })).toBeVisible();
+  await expect(active.getByText("대체 과목")).toBeVisible();
+  await expect(active.getByText("데이터마이닝")).toBeVisible();
+  await expect(active.getByText("머신러닝")).toBeVisible();
   await page.getByRole("button", { name: "원래 계획으로" }).click();
-  await expect(active.getByText("머신러닝")).toHaveCount(0);
+  await expect(active.getByText("데이터마이닝")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^폐강되면/ })).toBeFocused();
   await page.getByRole("button", { name: /^폐강되면/ }).click();
   await page.getByRole("button", { name: "이 노선으로 변경" }).click();
-  await expect(active.getByText("머신러닝")).toBeVisible();
+  await expect(active.getByText("데이터마이닝")).toBeVisible();
   await page.getByRole("button", { name: "과목 제외 1건 해제" }).click();
-  await expect(active.getByText("컴퓨터네트워크")).toBeVisible();
+  await expect(active.getByText("머신러닝")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
@@ -40,8 +40,8 @@ test("신청 잠금이 미개설 대안을 차단하고 명시적으로 해제�
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/roadmap?mode=demo");
   const route = page.locator(".route-map");
-  await route.getByRole("button", { name: /^컴퓨터네트워크/ }).click();
-  const details = page.getByRole("dialog", { name: "컴퓨터네트워크" });
+  await route.getByRole("button", { name: /^머신러닝/ }).click();
+  const details = page.getByRole("dialog", { name: "머신러닝" });
   await details.getByRole("button", { name: "잠금", exact: true }).click();
   await expect(details.getByRole("status")).toHaveText("직접 잠금");
   await details.getByRole("button", { name: "잠금 해제" }).click();
@@ -53,14 +53,14 @@ test("신청 잠금이 미개설 대안을 차단하고 명시적으로 해제�
   const preview = page.getByRole("region", { name: "우회 노선" });
   await expect(preview.getByText("신청 기본 잠금", { exact: true })).toBeVisible();
   await expect(preview.getByRole("button", { name: "이 노선으로 변경" })).toHaveCount(0);
-  await expect(route.getByText("컴퓨터네트워크")).toBeVisible();
+  await expect(route.getByText("머신러닝")).toBeVisible();
   await preview.getByRole("button", { name: "잠금 해제" }).click();
   await expect(route.getByText("신청", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: /^폐강되면/ }).click();
-  await expect(route.getByText("머신러닝")).toBeVisible();
-  await expect(preview.getByText(/컴퓨터네트워크 → 머신러닝/)).toBeVisible();
+  await expect(route.getByText("데이터마이닝")).toBeVisible();
+  await expect(preview.getByText(/머신러닝 → 데이터마이닝/)).toBeVisible();
   await preview.getByRole("button", { name: "이 노선으로 변경" }).click();
-  await expect(route.getByText("머신러닝")).toBeVisible();
+  await expect(route.getByText("데이터마이닝")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 

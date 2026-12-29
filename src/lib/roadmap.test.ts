@@ -3,7 +3,7 @@ import { POST } from "../app/api/plan/route";
 import { trackCourseIds, trackIds } from "./curriculum";
 import { evaluateGoal, exampleRecords, type CourseRecord } from "./diagnosis";
 import { defaultGoal, trackStages, type Goal } from "./goal";
-import { generateRoadmap, type RoadmapInput } from "./roadmap";
+import { generateRoadmap, overlaps, type RoadmapInput } from "./roadmap";
 
 const example: RoadmapInput = {
   mode: "demo",
@@ -18,18 +18,19 @@ const completedPbl: CourseRecord = { courseId: "ai-sprint-pbl", academicYear: 20
 
 describe("학기별 로드맵", () => {
   it("한 학기만 선택하면 부족한 과목을 해당 학기에 배치하고 기존 예정 과목을 우선한다", () => {
-    const result = generateRoadmap({ ...example, targetTerm: "spring" });
+    const records: CourseRecord[] = example.records.map((record) => record.state === "planned" ? { ...record, courseId: "computer-networks" } : record);
+    const result = generateRoadmap({ ...example, records, startTerm: "fall" });
 
     expect(result).toMatchObject({
       status: "found",
       candidates: [
-        { completionTerm: "spring", additionalCredits: 3, retainedPlannedCourses: 1, status: "conditional" },
-        { completionTerm: "spring", additionalCredits: 3, retainedPlannedCourses: 0 },
+        { completionTerm: "fall", additionalCredits: 3, retainedPlannedCourses: 1, status: "conditional" },
+        { completionTerm: "fall", additionalCredits: 3, retainedPlannedCourses: 0 },
       ],
     });
     if (result.status !== "found") throw new Error("로드맵이 필요합니다.");
-    expect(result.candidates[0].terms).toMatchObject([{ id: "spring", courses: [{ courseId: "computer-networks" }] }]);
-    expect(generateRoadmap({ ...example, records: [...example.records].reverse(), targetTerm: "spring" })).toEqual(result);
+    expect(result.candidates[0].terms).toMatchObject([{ id: "fall", courses: [{ courseId: "computer-networks" }] }]);
+    expect(generateRoadmap({ ...example, records: [...records].reverse(), startTerm: "fall" })).toEqual(result);
   });
 
   it("학점 한도 아래에서 두 학기에 배치하고 동일 과목의 중복 분반을 제외한다", () => {
@@ -44,11 +45,11 @@ describe("학기별 로드맵", () => {
     }
   });
 
-  it("겹치는 두 과목과 수강 불가 시간에 걸리는 분반을 배제한다", () => {
+  it("수강 불가 시간에 걸리는 분반을 배제한다", () => {
     const result = generateRoadmap({ ...example, targetTerm: "spring", records: [completedPbl] });
     if (result.status !== "found") throw new Error("로드맵이 필요합니다.");
 
-    expect(result.candidates).toHaveLength(2);
+    expect(result.candidates).toHaveLength(1);
     expect(result.candidates.every(({ terms }) => terms[0].courses.some(({ courseId }) => courseId === "computer-algorithms"))).toBe(true);
     const blocked = { weekday: 0, start: "09:00", end: "11:15" };
     expect(generateRoadmap({ ...example, targetTerm: "spring", blockedSlot: blocked })).toMatchObject({
@@ -56,7 +57,7 @@ describe("학기별 로드맵", () => {
     });
     const later = generateRoadmap({ ...example, blockedSlot: blocked });
     expect(later).toHaveProperty("candidates.0.completionTerm", "fall");
-    const adjacent = generateRoadmap({ ...example, targetTerm: "spring", blockedSlot: { ...blocked, start: "08:00", end: "09:00" } });
+    const adjacent = generateRoadmap({ ...example, targetTerm: "spring", blockedSlot: { ...blocked, start: "08:00", end: "10:00" } });
     expect(adjacent).toHaveProperty("candidates.0.retainedPlannedCourses", 1);
   });
 
@@ -74,7 +75,7 @@ describe("학기별 로드맵", () => {
     });
     const records = example.records.map((record) => record.state === "planned" ? { ...record, state: "completed" as const, academicYear: 2026 } : record);
     expect(generateRoadmap({ ...example, records }).status).toBe("already_satisfied");
-    const ongoing = records.map((record) => record.courseId === "computer-networks" ? { ...record, state: "in_progress" as const } : record);
+    const ongoing = records.map((record) => record.courseId === "machine-learning" ? { ...record, state: "in_progress" as const } : record);
     expect(generateRoadmap({ ...example, records: ongoing }).status).toBe("covered_by_in_progress");
   });
 
@@ -123,6 +124,9 @@ describe("모든 트랙의 로드맵", () => {
         expect(candidate.modelId, name).toBe(goal.model);
         expect(evaluateGoal(goal, records).satisfied, name).toBe(true);
         for (const { id, courses } of candidate.terms) {
+          for (const [index, { meeting }] of courses.entries()) {
+            expect(courses.slice(index + 1).some((other) => meeting && other.meeting && overlaps(meeting, other.meeting)), name).toBe(false);
+          }
           if (id === "summer" || id === "winter") expect(courses.some(({ fullTime }) => fullTime) ? courses.length : 1, name).toBe(1);
         }
       }

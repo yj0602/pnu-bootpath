@@ -20,8 +20,8 @@ test("심사자 예시 진단에서 신청 잠금과 일정 충돌 대안을 거
   await page.getByRole("button", { name: "로드맵 만들기", exact: true }).click();
   const roadmap = page.getByRole("region", { name: "추천 수강 계획" });
   const activePlan = roadmap.locator(".route-map");
-  await activePlan.getByRole("button", { name: /^컴퓨터네트워크/ }).click();
-  const course = page.getByRole("dialog", { name: "컴퓨터네트워크" });
+  await activePlan.getByRole("button", { name: /^머신러닝/ }).click();
+  const course = page.getByRole("dialog", { name: "머신러닝" });
   await course.getByRole("radio", { name: "신청", exact: true }).check();
   await expect(course.getByRole("status")).toHaveText("신청 기본 잠금");
   await course.getByRole("button", { name: "과목 상세 닫기" }).click();
@@ -33,8 +33,8 @@ test("심사자 예시 진단에서 신청 잠금과 일정 충돌 대안을 거
   await preview.getByRole("button", { name: "잠금 해제" }).click();
   await page.getByRole("button", { name: /^시간이 겹치면/ }).click();
   await expect(preview.getByRole("heading", { name: "이수 예상 1학기 → 2학기" })).toBeVisible();
-  await expect(activePlan.getByText("학기 이동")).toBeVisible();
-  await expect(preview.getByText(/컴퓨터네트워크 1학기 → 2학기/)).toBeVisible();
+  await expect(activePlan.getByText("대체 과목")).toBeVisible();
+  await expect(preview.getByText(/머신러닝 → 데이터마이닝/)).toBeVisible();
   await expect(roadmap.getByRole("heading", { name: "2027년 1학기에 이수 예상" })).toBeVisible();
   await preview.getByRole("button", { name: "이 노선으로 변경" }).click();
   await expect(roadmap.getByRole("heading", { name: "2027년 2학기에 이수 예상" })).toBeVisible();

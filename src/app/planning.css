@@ -63,7 +63,7 @@
 button.course-main { cursor: pointer; }
 button.course-main:hover strong { text-decoration: underline; text-underline-offset: .2em; }
 .course-card :focus-visible { outline-offset: -4px; border-radius: var(--radius-l); }
-.course-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+.course-tags { order: -1; display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
 .course-tags svg { width: 13px; height: 13px; }
 .course-actions { display: flex; margin: 0 2px 2px; background: var(--ground); border-radius: 0 0 14px 14px; }
 .course-actions button { flex: 1; min-height: 44px; padding-inline: 6px; color: var(--action); font-size: var(--text-s); font-weight: 600; cursor: pointer; }
@@ -141,7 +141,12 @@ button.course-main:hover strong { text-decoration: underline; text-underline-off
 .requirements { margin-top: 64px; }
 .courses { margin-top: 56px; }
 .courses-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; margin-bottom: 12px; }
-.courses-actions { display: flex; align-items: center; gap: 4px; min-height: 44px; }
+.courses-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-height: 44px; }
+.paste-form { gap: 14px; }
+.paste-form textarea { width: 100%; padding-block: 10px; font-size: var(--text-s); line-height: 1.5; resize: vertical; }
+.paste-options { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.paste-result { display: grid; gap: 4px; }
+.paste-result strong { font-weight: 600; }
 .course-list li { display: flex; align-items: center; gap: 12px 16px; min-height: 80px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
 .course-name { flex: 1; min-width: 0; }
 .course-name strong { margin-right: 8px; font-size: 1.1875rem; font-weight: 600; letter-spacing: -.03em; }
@@ -187,6 +192,8 @@ button.course-main:hover strong { text-decoration: underline; text-underline-off
   .routes-section .route-options button { flex: none; width: 100%; }
 
   .route-map { margin-top: 28px; }
+  .courses-actions { width: 100%; }
+  .courses-actions p:not(:empty) { width: 100%; }
   .route { grid-template-columns: minmax(0, 1fr); padding-top: 0; }
   .route-term { min-height: 76px; padding: 3px 0 28px 52px; }
   .route-term::before { top: 17px; left: 13px; width: 8px; height: 100%; }

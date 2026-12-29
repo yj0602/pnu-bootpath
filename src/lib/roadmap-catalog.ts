@@ -48,10 +48,9 @@ export const manualOfferings: readonly Offering[] = courseIds.flatMap((courseId)
   }));
 });
 
-// Independent fixture. Spring networks and machine learning intentionally overlap.
+// Made-up times for the demo story. The terms follow the curriculum, where each of these runs once a year.
 const scenarioOfferings: readonly Offering[] = [
   { id: "demo-algorithms-spring", courseId: "computer-algorithms", termId: "spring", credits: 3, timing: "example", meeting: { weekday: 2, start: "10:00", end: "11:15" } },
-  { id: "demo-networks-spring", courseId: "computer-networks", termId: "spring", credits: 3, timing: "example", meeting: { weekday: 0, start: "09:00", end: "10:15" } },
   { id: "demo-machine-learning-spring", courseId: "machine-learning", termId: "spring", credits: 3, timing: "example", meeting: { weekday: 0, start: "10:00", end: "11:15" } },
   { id: "demo-pbl-summer", courseId: "ai-sprint-pbl", termId: "summer", credits: 3, timing: "example", meeting: { weekday: 1, start: "13:00", end: "15:00" } },
   { id: "demo-networks-fall", courseId: "computer-networks", termId: "fall", credits: 3, timing: "example", meeting: { weekday: 0, start: "13:00", end: "14:15" } },

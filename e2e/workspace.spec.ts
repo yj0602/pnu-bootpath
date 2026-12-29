@@ -24,9 +24,9 @@ test("빠른 이동을 키보드로 열고 닫거나 검색 결과를 실행할 
 test("로드맵 상세를 닫으면 과목 행에 포커스가 돌아오고 갱신 오류 시 이전 결과를 보존한다", async ({ page }) => {
   await page.goto("/roadmap?mode=demo");
   const board = page.getByRole("list", { name: "학기별 과목 배치" });
-  const course = board.getByRole("button", { name: /^컴퓨터네트워크/ });
+  const course = board.getByRole("button", { name: /^머신러닝/ });
   await course.click();
-  const detail = page.getByRole("dialog", { name: "컴퓨터네트워크" });
+  const detail = page.getByRole("dialog", { name: "머신러닝" });
   await expect(detail.getByText("예시 시간")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(detail).not.toBeVisible();
@@ -46,7 +46,7 @@ test("로드맵 상세를 닫으면 과목 행에 포커스가 돌아오고 갱�
   await page.getByRole("button", { name: "로드맵 만들기", exact: true }).click();
   try {
     await expect(page.getByRole("status").getByText(/새 노선을 계산/)).toBeVisible();
-    await expect(board.getByText("컴퓨터네트워크")).toBeVisible();
+    await expect(board.getByText("머신러닝")).toBeVisible();
   } finally {
     gate.resolve();
   }

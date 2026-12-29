@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "../app/api/explain/route";
 import { exampleRecords, type CourseRecord } from "./diagnosis";
 
-const [sprint, algorithms, networks] = exampleRecords;
+const [sprint, algorithms, machineLearning] = exampleRecords;
 const twoDone = [sprint, algorithms];
 
 afterEach(() => {
@@ -42,8 +42,9 @@ describe("AI 설명", () => {
     const explanation = await (await request()).json();
     expect(explanation).toMatchObject({ mode: "gemini", summary: [{ factIds: ["required"] }, { factIds: ["coursework"] }] });
     const payload = String(send.mock.calls[0][1]?.body);
-    expect(payload).not.toMatch(/computer-networks|"state|in_progress|records|courseId/);
-    expect(payload).not.toContain("컴퓨터네트워크");
+    expect(payload).not.toMatch(/machine-learning|"state|in_progress|records|courseId/);
+    // The instructions quote a course name as a style example, so only the result is checked.
+    expect(payload.split("Result: ")[1]).not.toContain("머신러닝");
     expect(await (await request()).json()).toEqual(explanation);
     expect(send).toHaveBeenCalledTimes(1);
   });
@@ -70,7 +71,7 @@ describe("AI 설명", () => {
     ]) {
       const send = vi.fn<typeof fetch>().mockImplementation(async () => answer([text, factId]));
       vi.stubGlobal("fetch", send);
-      expect(await (await request([algorithms, networks])).json(), text).toMatchObject({ mode: "basic", summary: [] });
+      expect(await (await request([algorithms, machineLearning])).json(), text).toMatchObject({ mode: "basic", summary: [] });
       // Refused twice, then the evidence is shown alone.
       expect(send).toHaveBeenCalledTimes(2);
     }
@@ -85,12 +86,12 @@ describe("AI 설명", () => {
   it("비율 때문에 세지 못하는 이전 과목 수를 알린다", async () => {
     const send = vi.fn<typeof fetch>().mockImplementation(async () => answer(["2026년 전에 수강한 과목 1개는 셀 수 없습니다.", "recent"]));
     vi.stubGlobal("fetch", send);
-    const old = [algorithms, networks].map(({ courseId }) => ({ courseId, state: "completed" as const, academicYear: 2024 }));
+    const old = [algorithms, machineLearning].map(({ courseId }) => ({ courseId, state: "completed" as const, academicYear: 2024 }));
     expect(await (await request([sprint, ...old])).json()).toMatchObject({ mode: "gemini" });
     const body = String(send.mock.calls[0][1]?.body);
     expect(body).toContain('olderCoursesNotCounted\\":1');
     // A course that was already taken is not suggested again.
-    expect(body).not.toContain("컴퓨터네트워크");
+    expect(body.split("Result: ")[1]).not.toContain("머신러닝");
   });
 
   it("제공자 오류에는 근거만 돌려주고, 다시 요청하면 새로 묻는다", async () => {

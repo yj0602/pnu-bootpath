@@ -7,13 +7,13 @@ test("시간 충돌 대안을 선택하고 원래 계획과 비교한 뒤 적용
   const preview = page.getByRole("region", { name: "우회 노선" });
   await expect(preview.getByRole("heading", { name: "이수 예상 1학기 → 2학기" })).toBeVisible();
   await expect(route.getByText("시간 겹침")).toBeVisible();
-  await expect(route.getByText("학기 이동")).toBeVisible();
-  await preview.getByRole("button", { name: /데이터마이닝/ }).click();
-  await expect(preview.getByText(/컴퓨터네트워크 → 데이터마이닝/)).toBeVisible();
+  await expect(route.getByText("대체 과목")).toBeVisible();
+  await preview.getByRole("button", { name: /컴퓨터네트워크/ }).click();
+  await expect(preview.getByText(/머신러닝 → 컴퓨터네트워크/)).toBeVisible();
   await preview.getByRole("button", { name: "이 노선으로 변경" }).click();
-  await expect(route.getByText("데이터마이닝")).toBeVisible();
-  await page.getByRole("button", { name: "시간 가정 1건 해제" }).click();
   await expect(route.getByText("컴퓨터네트워크")).toBeVisible();
+  await page.getByRole("button", { name: "시간 가정 1건 해제" }).click();
+  await expect(route.getByText("머신러닝")).toBeVisible();
 });
 
 test("모바일에서 과거 모집을 비교하고 클라우드 AI 진단의 근거를 연다", async ({ page }) => {

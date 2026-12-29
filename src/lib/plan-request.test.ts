@@ -7,7 +7,7 @@ import type { RoadmapInput } from "./roadmap";
 import { initialPlanningWindow } from "./roadmap-view";
 
 const input: RoadmapInput = { mode: "demo", goal: defaultGoal, records: [...exampleRecords], ...initialPlanningWindow };
-const planned = "demo-networks-spring";
+const planned = "demo-machine-learning-spring";
 const none: PlanChanges = { blocks: [], excluded: [], skippedTerms: [], unsupported: false };
 const mondayMorning = { weekday: 0, start: "09:00", end: "12:00" };
 
@@ -24,16 +24,16 @@ describe("조건 반영", () => {
 
   it("현재 회차만 제외하는 요청과 과목 전체를 빼는 요청을 구분한다", () => {
     const excluded = (scope: PlanChanges["excluded"][number]["scope"]) =>
-      applyChanges(input, { ...none, excluded: [{ courseId: "computer-networks", scope }] }, [planned])?.excludedOfferingIds;
-    expect(excluded("planned")).toEqual([planned]);
-    expect(excluded("fall")).toEqual(["demo-networks-fall"]);
-    expect(excluded("all")).toEqual([planned, "demo-networks-fall"]);
+      applyChanges(input, { ...none, excluded: [{ courseId: "capstone-design", scope }] }, ["demo-capstone-design-spring"])?.excludedOfferingIds;
+    expect(excluded("planned")).toEqual(["demo-capstone-design-spring"]);
+    expect(excluded("fall")).toEqual(["demo-capstone-design-fall"]);
+    expect(excluded("all")).toEqual(["demo-capstone-design-spring", "demo-capstone-design-fall"]);
   });
 
   it("수강하지 않는 학기에는 과목을 배치하지 않고 원래 입력은 바꾸지 않는다", () => {
     const preview = previewChanges(input, planned, { ...none, skippedTerms: ["spring"] });
     expect(preview?.baseline?.id).toBe(planned);
-    expect(preview?.result).toHaveProperty("candidates.0.id", "demo-networks-fall");
+    expect(preview?.result).toHaveProperty("candidates.0.id", "demo-data-mining-fall");
     expect(input.skippedTerms).toBeUndefined();
   });
 
@@ -44,13 +44,13 @@ describe("조건 반영", () => {
 
   it("신청한 과목을 제외하라는 요청은 잠금 충돌로 알린다", () => {
     const commitment = { offeringId: planned, status: "applied", manualLock: false, releasedDefaultLock: false } as const;
-    expect(previewChanges({ ...input, commitments: [commitment] }, planned, { ...none, excluded: [{ courseId: "computer-networks", scope: "planned" }] })?.result)
+    expect(previewChanges({ ...input, commitments: [commitment] }, planned, { ...none, excluded: [{ courseId: "machine-learning", scope: "planned" }] })?.result)
       .toMatchObject({ status: "no_plan", reason: "locked_conflict" });
   });
 
   it("계획에 없는 과목이 폐강됐다고 하면 과목 전체를 제외한다고 알린다", () => {
-    const preview = previewChanges(input, planned, { ...none, excluded: [{ courseId: "machine-learning", scope: "planned" }] });
-    expect(preview?.request.conditions).toEqual(["머신러닝 제외"]);
+    const preview = previewChanges(input, planned, { ...none, excluded: [{ courseId: "computer-networks", scope: "planned" }] });
+    expect(preview?.request.conditions).toEqual(["컴퓨터네트워크 제외"]);
   });
 
   it("해석한 조건을 확인할 수 있는 문구로 바꾼다", () => {
@@ -91,7 +91,7 @@ describe("문장 해석 API", () => {
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(await response.json()).toMatchObject({
       baseline: { id: planned }, input: { blockedSlot: mondayMorning },
-      result: { status: "found", candidates: [{ id: "demo-networks-fall" }, {}] },
+      result: { status: "found", candidates: [{ id: "demo-data-mining-fall" }, {}] },
       request: { conditions: ["월요일 09:00–12:00 수강 불가"], unsupported: false, timesUnknown: false },
     });
     expect(String(send.mock.calls[0][0])).not.toContain("test-key");

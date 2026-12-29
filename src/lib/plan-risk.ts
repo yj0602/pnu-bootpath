@@ -9,7 +9,7 @@ export const planRiskInputSchema = z.object({
 }).strict();
 
 // blocked: no plan is left within the chosen terms and limits. delayed: a plan is left, but it ends later.
-export type CourseRisk = { offeringId: string; courseId: CourseId; level: "blocked" | "delayed" | "replaceable"; completionTerm: TermId | null };
+export type CourseRisk = { offeringId: string; courseId: CourseId; level: "blocked" | "delayed" | "replaceable"; completionTerm: TermId | null; replacements: CourseId[] };
 
 // Removes the courses of a plan one at a time and plans again. Returns null when a course cannot be checked.
 export function planRisks(input: RoadmapInput, offeringIds: readonly string[]): CourseRisk[] | null {
@@ -30,11 +30,13 @@ export function planRisks(input: RoadmapInput, offeringIds: readonly string[]): 
     if (!without.success) return null;
     const result = generateRoadmap(without.data);
     if (result.status === "no_plan") {
-      risks.push({ offeringId: id, courseId, level: "blocked", completionTerm: null });
+      risks.push({ offeringId: id, courseId, level: "blocked", completionTerm: null, replacements: [] });
       continue;
     }
     const completionTerm = result.status === "found" ? result.candidates[0].completionTerm : termIds[end];
-    risks.push({ offeringId: id, courseId, level: termIds.indexOf(completionTerm) > end ? "delayed" : "replaceable", completionTerm });
+    const replacements = result.status === "found"
+      ? result.candidates[0].terms.flatMap(({ courses }) => courses).filter((course) => !offeringIds.includes(course.id)).map((course) => course.courseId) : [];
+    risks.push({ offeringId: id, courseId, replacements, level: termIds.indexOf(completionTerm) > end ? "delayed" : "replaceable", completionTerm });
   }
   return risks;
 }

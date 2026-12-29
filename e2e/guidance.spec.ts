@@ -35,8 +35,8 @@ test("화면에 보이는 계획을 상담용 한 장으로 인쇄한다", async
   await page.getByRole("button", { name: /^대안 1/ }).click();
   await page.getByRole("button", { name: "상담용 요약" }).click();
   const report = page.getByRole("dialog", { name: "클라우드 AI 중급형 1" });
-  await expect(report.getByRole("heading", { name: "학기 계획 · 2027년 1학기 이수 예상" })).toBeVisible();
-  await expect(report.getByText("머신러닝 (3학점)")).toBeVisible();
+  await expect(report.getByRole("heading", { name: "학기 계획 · 2027년 2학기 이수 예상" })).toBeVisible();
+  await expect(report.getByText("데이터마이닝 (3학점)")).toBeVisible();
   await expect(report.getByText("공식 이수 승인이 아닙니다.", { exact: false })).toBeVisible();
   await report.getByRole("button", { name: "인쇄·PDF 저장" }).click();
   await expect(page).toHaveTitle("printed");

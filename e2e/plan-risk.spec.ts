@@ -23,8 +23,8 @@ test("위험 계산이 실패해도 계획을 쓸 수 있고 다시 시도할 �
   await page.route("**/api/plan/risk", (route) => fail ? route.fulfill({ status: 503, json: {} }) : route.continue());
   await page.goto("/roadmap?mode=demo");
   await expect(page.getByText("과목별 대체 계획을 계산하지 못했습니다.")).toBeVisible();
-  await expect(page.getByRole("list", { name: "학기별 과목 배치" }).getByText("컴퓨터네트워크")).toBeVisible();
+  await expect(page.getByRole("list", { name: "학기별 과목 배치" }).getByText("머신러닝")).toBeVisible();
   fail = false;
   await page.getByRole("button", { name: "다시 시도" }).click();
-  await expect(page.getByText("한 과목을 못 들어도 1학기까지 이수할 것으로 예상합니다.")).toBeVisible();
+  await expect(page.getByText("못 들으면 이수가 늦어지는 과목: 머신러닝 → 데이터마이닝 (2학기 이수)")).toBeVisible();
 });

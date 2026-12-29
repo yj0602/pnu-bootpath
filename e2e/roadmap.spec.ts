@@ -8,12 +8,10 @@ test("진단 기록으로 한 학기 로드맵을 생성하고 시간 제약으�
   const result = page.getByRole("region", { name: "추천 수강 계획" });
   const timeline = result.getByRole("list", { name: "학기별 과목 배치" });
   await expect(result.getByText("예시 시간표")).toBeVisible();
-  await expect(timeline.getByText("컴퓨터네트워크")).toBeVisible();
+  await expect(timeline.getByText("머신러닝")).toBeVisible();
   await expect(timeline.getByText("이수 예상", { exact: true })).toBeVisible();
   await expect(timeline.getByRole("heading")).toHaveCount(1);
 
-  await result.getByRole("button", { name: /대안 1/ }).click();
-  await expect(timeline.getByText("머신러닝")).toBeVisible();
   await page.getByLabel("못 듣는 요일").selectOption("0");
   await page.getByLabel("못 듣는 종료 시간").fill("11:15");
   await page.getByRole("button", { name: "로드맵 만들기" }).click();

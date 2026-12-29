@@ -345,7 +345,7 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
               {result.candidates.map(({ id, modelId, completionTerm, terms }, index) => {
                 const count = planRisks.risksOf(id)?.filter(({ level }) => level === "blocked").length;
                 return <button type="button" key={id} aria-pressed={candidate.id === id} onClick={() => selectCandidate(id)}>
-                  <small>{index === 0 ? "추천" : `대안 ${index}`}{showModels && ` · ${modelName(modelId)}`} · {roadmapTerms[completionTerm]} 이수{count !== undefined && ` · 대체 불가 ${count}과목`}</small>
+                  <small>{index === 0 ? "추천" : `대안 ${index}`}{showModels && ` · ${modelName(modelId)}`} · {roadmapTerms[completionTerm]} 이수{count !== undefined && ` · 대체 불가 ${count ? `${count}과목` : "없음"}`}</small>
                   <strong>{terms.flatMap(({ courses }) => courses.map(({ courseId }) => courseTitle(courseId))).join(", ")}</strong>
                 </button>;
               })}
@@ -356,7 +356,8 @@ export function RoadmapForm({ mode, fromDiagnosis, initialResult }: {
               : !risks ? <p>과목별 대체 계획을 계산하는 중</p>
                 : <>
                   {blocked.length > 0 && inputUsed && <p>못 들으면 {roadmapTerms[inputUsed.targetTerm]}까지 이수할 수 없는 과목: <strong>{blocked.map(({ courseId }) => courseTitle(courseId)).join(", ")}</strong></p>}
-                  {delayed.length > 0 && <p>못 들으면 이수가 늦어지는 과목: <strong>{delayed.map(({ courseId }) => courseTitle(courseId)).join(", ")}</strong></p>}
+                  {delayed.length > 0 && <p>못 들으면 이수가 늦어지는 과목: <strong>{delayed.map(({ courseId, completionTerm, replacements }) =>
+                    `${courseTitle(courseId)} → ${replacements.map(courseTitle).join("·")} (${completionTerm && roadmapTerms[completionTerm]} 이수)`).join(", ")}</strong></p>}
                   {!blocked.length && !delayed.length && <p>한 과목을 못 들어도 {roadmapTerms[candidate.completionTerm]}까지 이수할 것으로 예상합니다.</p>}
                 </>}
           </div>

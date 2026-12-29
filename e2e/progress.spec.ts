@@ -24,7 +24,7 @@ test("직접 입력한 기록이 같은 브라우저에서 복원되고 예시�
   await expect(page.getByText("이 브라우저에 저장됨")).toBeVisible();
 
   await page.getByRole("link", { name: "예시", exact: true }).click();
-  await expect(page.getByRole("group", { name: "머신러닝 상태" }).getByRole("radio", { name: "안 들음" })).toBeChecked();
+  await expect(page.getByRole("group", { name: "머신러닝 상태" }).getByRole("radio", { name: "예정" })).toBeChecked();
   await page.getByRole("link", { name: "내 기록", exact: true }).click();
   await expect(page.getByRole("group", { name: "머신러닝 상태" }).getByRole("radio", { name: "완료" })).toBeChecked();
   await expect(page.getByLabel("머신러닝 수강 학년도")).toHaveValue("2025");

@@ -45,7 +45,7 @@ type EvaluatedRecord = Pick<CourseRecord, "courseId" | "academicYear">;
 export const exampleRecords = [
   { courseId: "ai-sprint-pbl", state: "completed", academicYear: 2026 },
   { courseId: "computer-algorithms", state: "completed", academicYear: 2026 },
-  { courseId: "computer-networks", state: "planned", academicYear: planningYear },
+  { courseId: "machine-learning", state: "planned", academicYear: planningYear },
 ] as const satisfies readonly CourseRecord[];
 
 // The notice counts one intensive course as three courses in the recent-year ratio.

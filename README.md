@@ -2,7 +2,7 @@
 
 부산대학교 AI 부트캠프 참여학생을 위한 이수 진단·로드맵 프로토타입입니다. **2026학년도 기준 7개 트랙의 초급형·중급형·고급형**을 진단하고 계획합니다. 융합 AI는 고급 과목이 없어 중급형까지 다룹니다. 전공·산업 트랙에서는 이수한 딥러닝 PBL을 중급 몰입형으로 인정하되 새 계획에는 넣지 않습니다. 근거와 자료 간 차이는 [데이터 출처](docs/DATA_SOURCES.md)에 정리했습니다.
 
-[공개 프로토타입](https://pnu-bootpath.vercel.app) · [공모전 시연 순서](docs/DEMO_SCRIPT.md)
+[공개 프로토타입](https://pnu-bootpath.vercel.app) · [공모전 시연 순서](docs/DEMO_SCRIPT.md) · [재설계 성능 검증](docs/EVALUATION.md)
 
 ## 실행
 
@@ -32,7 +32,10 @@ pnpm typecheck
 pnpm build
 pnpm exec playwright install chromium
 pnpm test:e2e
+pnpm evaluate
 ```
+
+`pnpm evaluate`는 가상 학생 800명으로 재설계 결과를 채점하며 약 1분 걸립니다.
 
 설치된 Chrome 또는 Edge로 테스트할 때는 환경변수 `PLAYWRIGHT_CHANNEL`에 `chrome` 또는 `msedge`를 지정할 수 있습니다.
 이미 실행 중인 개발 서버에서 테스트하려면 `PLAYWRIGHT_BASE_URL`에 해당 서버의 주소를 지정합니다.

@@ -1,0 +1,335 @@
+{
+  "studentsPerGoal": 40,
+  "students": {
+    "total": 800,
+    "done": 132,
+    "noPlan": 33,
+    "planned": 635
+  },
+  "plans": {
+    "compared": 1336,
+    "mismatched": 0
+  },
+  "scenarios": {
+    "before": {
+      "cases": 2861,
+      "solved": 2278,
+      "onTime": 2090,
+      "noPlan": 583,
+      "missed": 0,
+      "invalid": 0,
+      "notMinimal": 0,
+      "otherCourses": 4132,
+      "keptAll": 2030,
+      "scratchKeptAll": 1448,
+      "lost": 332,
+      "scratchLost": 1205,
+      "scratchDelayLess": 140,
+      "milliseconds": {
+        "median": 0.5,
+        "p95": 9.1,
+        "max": 36.5
+      }
+    },
+    "during": {
+      "cases": 2861,
+      "solved": 2114,
+      "onTime": 1820,
+      "noPlan": 747,
+      "missed": 0,
+      "invalid": 0,
+      "notMinimal": 0,
+      "otherCourses": 2567,
+      "keptAll": 1931,
+      "scratchKeptAll": 1670,
+      "lost": 245,
+      "scratchLost": 584,
+      "scratchDelayLess": 45,
+      "milliseconds": {
+        "median": 0.2,
+        "p95": 3.5,
+        "max": 22
+      }
+    },
+    "clash": {
+      "cases": 2854,
+      "solved": 2263,
+      "onTime": 1984,
+      "noPlan": 591,
+      "missed": 0,
+      "invalid": 0,
+      "notMinimal": 0,
+      "otherCourses": 4080,
+      "keptAll": 1994,
+      "scratchKeptAll": 1360,
+      "lost": 349,
+      "scratchLost": 1399,
+      "scratchDelayLess": 155,
+      "milliseconds": {
+        "median": 1,
+        "p95": 17,
+        "max": 42.4
+      }
+    }
+  },
+  "byStage": {
+    "초급형": {
+      "cases": 303,
+      "solved": 206,
+      "onTime": 197,
+      "noPlan": 97,
+      "missed": 0,
+      "invalid": 0,
+      "notMinimal": 0,
+      "otherCourses": 0,
+      "keptAll": 206,
+      "scratchKeptAll": 206,
+      "lost": 0,
+      "scratchLost": 0,
+      "scratchDelayLess": 0,
+      "milliseconds": {
+        "median": 0,
+        "p95": 0.1,
+        "max": 0.5
+      }
+    },
+    "중급형": {
+      "cases": 888,
+      "solved": 535,
+      "onTime": 479,
+      "noPlan": 353,
+      "missed": 0,
+      "invalid": 0,
+      "notMinimal": 0,
+      "otherCourses": 606,
+      "keptAll": 535,
+      "scratchKeptAll": 521,
+      "lost": 0,
+      "scratchLost": 14,
+      "scratchDelayLess": 0,
+      "milliseconds": {
+        "median": 0.1,
+        "p95": 0.1,
+        "max": 0.7
+      }
+    },
+    "고급형": {
+      "cases": 1670,
+      "solved": 1537,
+      "onTime": 1414,
+      "noPlan": 133,
+      "missed": 0,
+      "invalid": 0,
+      "notMinimal": 0,
+      "otherCourses": 3526,
+      "keptAll": 1289,
+      "scratchKeptAll": 721,
+      "lost": 332,
+      "scratchLost": 1191,
+      "scratchDelayLess": 140,
+      "milliseconds": {
+        "median": 1.7,
+        "p95": 10.9,
+        "max": 36.5
+      }
+    }
+  },
+  "byTrack": {
+    "클라우드 AI": {
+      "cases": 409,
+      "solved": 288,
+      "onTime": 257,
+      "noPlan": 121,
+      "missed": 0,
+      "invalid": 0,
+      "notMinimal": 0,
+      "otherCourses": 456,
+      "keptAll": 265,
+      "scratchKeptAll": 168,
+      "lost": 32,
+      "scratchLost": 174,
+      "scratchDelayLess": 30,
+      "milliseconds": {
+        "median": 0.5,
+        "p95": 3.2,
+        "max": 7.5
+      }
+    },
+    "피지컬 AI": {
+      "cases": 450,
+      "solved": 389,
+      "onTime": 359,
+      "noPlan": 61,
+      "missed": 0,
+      "invalid": 0,
+      "notMinimal": 0,
+      "otherCourses": 708,
+      "keptAll": 361,
+      "scratchKeptAll": 242,
+      "lost": 38,
+      "scratchLost": 208,
+      "scratchDelayLess": 45,
+      "milliseconds": {
+        "median": 0.7,
+        "p95": 4.4,
+        "max": 8.1
+      }
+    },
+    "생성형 AI": {
+      "cases": 478,
+      "solved": 405,
+      "onTime": 385,
+      "noPlan": 73,
+      "missed": 0,
+      "invalid": 0,
+      "notMinimal": 0,
+      "otherCourses": 762,
+      "keptAll": 361,
+      "scratchKeptAll": 261,
+      "lost": 44,
+      "scratchLost": 198,
+      "scratchDelayLess": 56,
+      "milliseconds": {
+        "median": 1.2,
+        "p95": 17.3,
+        "max": 36.5
+      }
+    },
+    "XR·공간컴퓨팅": {
+      "cases": 470,
+      "solved": 378,
+      "onTime": 357,
+      "noPlan": 92,
+      "missed": 0,
+      "invalid": 0,
+      "notMinimal": 0,
+      "otherCourses": 800,
+      "keptAll": 321,
+      "scratchKeptAll": 219,
+      "lost": 84,
+      "scratchLost": 234,
+      "scratchDelayLess": 1,
+      "milliseconds": {
+        "median": 0.7,
+        "p95": 9.7,
+        "max": 18.6
+      }
+    },
+    "AI융합보안": {
+      "cases": 449,
+      "solved": 381,
+      "onTime": 358,
+      "noPlan": 68,
+      "missed": 0,
+      "invalid": 0,
+      "notMinimal": 0,
+      "otherCourses": 660,
+      "keptAll": 331,
+      "scratchKeptAll": 252,
+      "lost": 62,
+      "scratchLost": 192,
+      "scratchDelayLess": 6,
+      "milliseconds": {
+        "median": 0.5,
+        "p95": 10.2,
+        "max": 18.6
+      }
+    },
+    "산업 AI": {
+      "cases": 489,
+      "solved": 331,
+      "onTime": 277,
+      "noPlan": 158,
+      "missed": 0,
+      "invalid": 0,
+      "notMinimal": 0,
+      "otherCourses": 746,
+      "keptAll": 285,
+      "scratchKeptAll": 200,
+      "lost": 72,
+      "scratchLost": 199,
+      "scratchDelayLess": 2,
+      "milliseconds": {
+        "median": 0.2,
+        "p95": 3.6,
+        "max": 6.9
+      }
+    },
+    "융합 AI": {
+      "cases": 116,
+      "solved": 106,
+      "onTime": 97,
+      "noPlan": 10,
+      "missed": 0,
+      "invalid": 0,
+      "notMinimal": 0,
+      "otherCourses": 0,
+      "keptAll": 106,
+      "scratchKeptAll": 106,
+      "lost": 0,
+      "scratchLost": 0,
+      "scratchDelayLess": 0,
+      "milliseconds": {
+        "median": 0,
+        "p95": 0.1,
+        "max": 0.1
+      }
+    }
+  },
+  "byOption": {
+    "첫 번째 후보": {
+      "cases": 1137,
+      "solved": 811,
+      "onTime": 662,
+      "noPlan": 326,
+      "missed": 0,
+      "invalid": 0,
+      "notMinimal": 0,
+      "otherCourses": 1434,
+      "keptAll": 713,
+      "scratchKeptAll": 674,
+      "lost": 128,
+      "scratchLost": 193,
+      "scratchDelayLess": 4,
+      "milliseconds": {
+        "median": 0.2,
+        "p95": 8.3,
+        "max": 36.5
+      }
+    },
+    "다른 후보": {
+      "cases": 1724,
+      "solved": 1467,
+      "onTime": 1428,
+      "noPlan": 257,
+      "missed": 0,
+      "invalid": 0,
+      "notMinimal": 0,
+      "otherCourses": 2698,
+      "keptAll": 1317,
+      "scratchKeptAll": 774,
+      "lost": 204,
+      "scratchLost": 1012,
+      "scratchDelayLess": 136,
+      "milliseconds": {
+        "median": 0.6,
+        "p95": 9.4,
+        "max": 36.4
+      }
+    }
+  },
+  "hopeless": {
+    "AI 스프린트 PBL": 302,
+    "산업데이터과학": 105,
+    "AI프로그래밍": 50,
+    "컴퓨터알고리즘": 45,
+    "인공지능개론": 27,
+    "클라우드 AI PBL": 24,
+    "머신러닝": 9,
+    "생성형 AI PBL": 9,
+    "NVIDIA 딥러닝 PBL": 6,
+    "데이터분석 PBL": 4,
+    "데이터마이닝": 2
+  },
+  "problems": 0
+}

@@ -6,6 +6,7 @@ import { CompletionTitle, JourneyLine } from "../../components/journey-line";
 import { ReportButton } from "../../components/report";
 import { Term } from "../../components/term";
 import { Badge, Button, ButtonLink, Icon, Notice, Segmented, SkeletonRows } from "../../components/workspace-ui";
+import { mergeRecords } from "../../lib/course-paste";
 import { groupIds, groups } from "../../lib/completion-models";
 import { courses, trackCourseIds, trackStyle, tracks, type CourseId } from "../../lib/curriculum";
 import { completionRule, diagnose, planningYear, type CourseRecord, type DiagnosisInput } from "../../lib/diagnosis";
@@ -13,6 +14,7 @@ import { readManualWorkspace, saveManualGoal, saveManualWorkspace, saveRoadmapDr
 import { defaultGoal, goalModels, requiredCourseIds, type Goal } from "../../lib/goal";
 import { completionHint } from "../../lib/journey";
 import { EvidencePanel } from "./evidence-panel";
+import { PasteCourses } from "./paste-courses";
 import { RouteChoices } from "./route-choices";
 
 const { academicYear: ruleYear } = completionRule;
@@ -40,8 +42,8 @@ export function ProgressForm({ mode, requestedGoal, initialRecords }: {
 }) {
   const [records, setRecords] = useState(initialRecords);
   const [goal, setGoal] = useState(requestedGoal ?? defaultGoal);
-  // The records from before "기록 지우기", kept until the next change so that it can be undone.
-  const [cleared, setCleared] = useState<CourseRecord[] | null>(null);
+  // The records from before a change of many courses at once, kept until the next change.
+  const [undo, setUndo] = useState<{ records: CourseRecord[]; note: string } | null>(null);
   const [loading, setLoading] = useState(mode === "manual");
   const [storage, setStorage] = useState<"idle" | "saved" | "failed" | "unavailable">("idle");
   const saves = useRef<Promise<void>>(Promise.resolve());
@@ -74,9 +76,9 @@ export function ProgressForm({ mode, requestedGoal, initialRecords }: {
       .then((outcome) => { if (order === latestSave.current) setStorage(outcome); });
   }
 
-  function changeRecords(next: CourseRecord[], undo: CourseRecord[] | null = null) {
+  function changeRecords(next: CourseRecord[], undoNote?: string) {
     setRecords(next);
-    setCleared(undo);
+    setUndo(undoNote ? { records, note: undoNote } : null);
     save(goal, next);
   }
 
@@ -151,11 +153,14 @@ export function ProgressForm({ mode, requestedGoal, initialRecords }: {
         <div className="courses-head">
           <h2 id="records-title" className="section-title">수강 과목</h2>
           <div className="courses-actions">
-            <p role="status" className="small muted">{storage === "saved" && (cleared ? "모든 트랙의 기록을 지웠습니다." : "이 브라우저에 저장됨")}</p>
+            <p role="status" className="small muted">{storage === "saved" && (undo?.note ?? "이 브라우저에 저장됨")}</p>
+            {mode === "manual" && (
+              <PasteCourses track={goal.track} years={yearOptions} onAdd={(added) => changeRecords(mergeRecords(records, added), `${added.length}과목을 반영했습니다.`)} />
+            )}
             {/* One button for both, so that focus stays on it after the records are cleared. */}
-            {mode === "manual" && (cleared || records.length > 0) && (
-              <Button variant="ghost" onClick={() => cleared ? changeRecords(cleared) : changeRecords([], records)}>
-                {cleared ? "되돌리기" : "기록 지우기"}
+            {mode === "manual" && (undo || records.length > 0) && (
+              <Button variant="ghost" onClick={() => undo ? changeRecords(undo.records) : changeRecords([], "모든 트랙의 기록을 지웠습니다.")}>
+                {undo ? "되돌리기" : "기록 지우기"}
               </Button>
             )}
           </div>
